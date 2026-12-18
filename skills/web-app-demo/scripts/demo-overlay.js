@@ -7,6 +7,7 @@
  *   status()                  {state, index, total, label, audio, warnings, error, handoff}
  *   next() pause() resume() stop() mute(bool?) config(opts) voices()
  *   say(text) focus(target, tip?) caption(text) card(title, sub) clear() destroy()
+ *   start(steps, {dry: true}) is a rehearsal: every action runs, but with no narration, pauses or cursor animation
  * Step: {target, say, tip, action, value, when, focus, waitFor, timeout, pause, required, label, card, sub, hold}
  */
 (() => {
@@ -14,7 +15,7 @@
   const VERSION = '1.1.0';
   const STOP = { stop: true };
   const cfg = { rate: 1, pitch: 1, voice: null, lang: 'en-US', pace: 'auto', accent: '#7c5cff', dim: 0.55,
-    muted: false, cursor: true, stepGap: 500, typeDelay: 45 };
+    muted: false, cursor: true, stepGap: 500, typeDelay: 45, dry: false };
   const st = { state: 'idle', index: -1, total: 0, label: '', audio: 'locked', warnings: [], error: null, handoff: null };
   let paused = false, stopped = false, skip = false, advanceResolve = null, handoffResolve = null;
   let trackEl = null, tipOn = false;
@@ -56,7 +57,7 @@
   (document.body || document.documentElement).appendChild(host);
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const wait = async ms => { const end = Date.now() + ms; while (Date.now() < end && !skip && !stopped) await sleep(Math.min(100, end - Date.now())); };
+  const wait = async ms => { if (cfg.dry) return; const end = Date.now() + ms; while (Date.now() < end && !skip && !stopped) await sleep(Math.min(100, end - Date.now())); };
   const gate = async () => { while (paused && !stopped) await sleep(120); if (stopped) throw STOP; };
   const showBadge = t => { badge.textContent = t; badge.classList.toggle('on', !!t); };
 
@@ -113,7 +114,7 @@
     cap.classList.toggle('on', !!text);
   }
   async function moveCursor(el) {
-    if (!cfg.cursor) return;
+    if (!cfg.cursor || cfg.dry) return;
     const r = el.getBoundingClientRect();
     cur.style.left = (r.left + Math.min(r.width / 2, 40)) + 'px'; cur.style.top = (r.top + r.height / 2) + 'px';
     await sleep(650);
@@ -162,6 +163,7 @@
   async function say(text) {
     if (!text) return;
     caption(text);
+    if (cfg.dry) return;
     const chunks = text.match(/[^.!?;:]+[.!?;:]*\s*/g) || [text]; // short chunks avoid Chrome's ~15s cut-off
     for (const c of chunks) { if (stopped || skip) break; if (c.trim()) await speakChunk(c.trim()); while (paused && !stopped) await sleep(120); }
     if (st.audio === 'speaking') st.audio = 'ok';
@@ -189,13 +191,13 @@
         await moveCursor(el); ripple(el); el.focus();
         let v = s.clear === false ? (el.isContentEditable ? el.textContent : el.value || '') : '';
         if (s.clear !== false) setValue(el, '');
-        for (const ch of String(s.value ?? '')) { if (stopped) throw STOP; v += ch; setValue(el, v); await sleep(skip ? 0 : cfg.typeDelay); }
+        for (const ch of String(s.value ?? '')) { if (stopped) throw STOP; v += ch; setValue(el, v); await sleep(skip || cfg.dry ? 0 : cfg.typeDelay); }
         el.dispatchEvent(new Event('change', { bubbles: true }));
       } break;
       case 'select': if (el) { await moveCursor(el); ripple(el); setValue(el, s.value); el.dispatchEvent(new Event('change', { bubbles: true })); } break;
       case 'hover': if (el) { await moveCursor(el); ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'mousemove'].forEach(t => fire(el, t)); } break;
       case 'scroll': if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); else window.scrollBy({ top: Number(s.value) || 400, behavior: 'smooth' }); await sleep(700); break;
-      case 'wait': await wait(Number(s.value) || 1000); break;
+      case 'wait': await (cfg.dry ? sleep : wait)(Number(s.value) || 1000); break;
       case 'agent': // the agent performs this step with real browser input, then calls DemoKit.resume()
         if (el) await moveCursor(el);
         st.state = 'handoff'; st.handoff = s.handoff || s.label || ('step ' + (st.index + 1));
@@ -208,7 +210,7 @@
 
   // ---------- runner ----------
   async function run(steps, opts) {
-    config(opts || {});
+    config({ dry: false, ...(opts || {}) }); // a rehearsal must not leave the live run dry
     stopped = false; paused = false; skip = false;
     Object.assign(st, { state: 'running', index: -1, total: steps.length, warnings: [], error: null, handoff: null });
     try {
@@ -219,7 +221,7 @@
         if (s.card) { focusOff(); caption(''); showCard(s.card, s.sub); await sleep(400); await say(s.say); await wait(s.hold ?? 900); hideCard(); caption(''); continue; }
         let el = null;
         if (s.target) {
-          el = await waitFor(s.target, s.timeout || 8000);
+          el = await waitFor(s.target, s.timeout || (cfg.dry ? 3000 : 8000));
           if (!el) { st.warnings.push(`step ${i + 1}: not found: ${s.target}`); if (s.required) throw new Error('Required target not found: ' + s.target); }
         }
         if (el) {

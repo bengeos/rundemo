@@ -4,9 +4,10 @@
 //
 //   node run-demo.mjs <plan.json> [options]
 //   node run-demo.mjs --open <url>          open the browser with the demo profile (to sign in first)
+//   node run-demo.mjs --scan <url>...       print each page's elements with ready-to-use selectors, then exit
 //
 // Options:
-//   --rehearse            muted, fast, prints warnings, closes at the end
+//   --rehearse            runs every action with no narration or pauses, prints warnings, closes at the end
 //   --segment <n>         start at segment n (1-based)
 //   --wait-start          let the presenter click "Start demo" instead of clicking it automatically
 //   --close               close the browser when the demo ends (default: keep it open)
@@ -32,7 +33,7 @@ const log = (ev, msg, extra = {}) => console.log(json ? JSON.stringify({ ev, msg
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 if (flag('--help') || (!positional[0] && !flag('--open'))) {
-  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n").slice(1, 20).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n").slice(1, 21).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(positional[0] || flag('--open') ? 0 : 1);
 }
 
@@ -69,6 +70,16 @@ const page = ctx.pages()[0] || await ctx.newPage();
 let closed = false;
 ctx.on('close', () => { closed = true; });
 
+if (flag('--scan')) {
+  const scan = readFileSync(join(here, 'scan-page.js'), 'utf8');
+  for (const url of positional) {
+    try { await page.goto(url); await settle(); console.log(await page.evaluate(scan)); }
+    catch (e) { console.log(JSON.stringify({ url, error: e.message })); }
+  }
+  await ctx.close();
+  process.exit(0);
+}
+
 if (flag('--open')) {
   await page.goto(opt('--open'));
   log('open', 'Browser open. Sign in or set things up, then close the window when done.');
@@ -80,7 +91,7 @@ const planPath = resolve(positional[0]);
 const plan = JSON.parse(readFileSync(planPath, 'utf8'));
 const overlay = readFileSync(join(here, 'demo-overlay.js'), 'utf8');
 const rehearse = flag('--rehearse');
-const opts = { ...(plan.options || {}), ...(rehearse ? { muted: true, rate: 1.6, stepGap: 100, typeDelay: 10 } : {}) };
+const opts = { ...(plan.options || {}), ...(rehearse ? { muted: true, dry: true } : {}) };
 const segments = plan.segments || [{ url: plan.url, steps: plan.steps || [] }];
 const startAt = Math.max(1, parseInt(opt('--segment', '1'), 10)) - 1;
 const allWarnings = [];
@@ -109,7 +120,7 @@ for (let si = startAt; si < segments.length && !closed && !presenterStopped; si+
   await settle();
   await page.evaluate(overlay);
   const audio = await evalSafe(() => window.DemoKit.status().audio);
-  if (audio === 'locked') {
+  if (audio === 'locked' && !rehearse) {
     if (si === startAt) {
       await page.evaluate(([t, s]) => window.DemoKit.ready(t, s), [plan.app || 'Live demo', plan.subtitle || '']);
       if (flag('--wait-start') && !rehearse) {

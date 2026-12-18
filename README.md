@@ -77,8 +77,8 @@ Ask your agent in plain words:
 
 The agent then:
 
-1. reads your app's pages and drafts a **demo plan**: steps, narration and tooltips, saved as JSON so you can edit and reuse it;
-2. **rehearses** it muted to catch broken selectors;
+1. scans your app's pages in one pass and drafts a **demo plan**: steps, narration and tooltips, saved as JSON so you can edit and reuse it;
+2. **rehearses** it in a few seconds, with no narration, to catch broken selectors;
 3. runs it live: title card → narrated steps → recap.
 
 There are two ways it drives the browser, and the agent picks automatically:
@@ -110,6 +110,7 @@ skills/web-app-demo/
 ├── SKILL.md                     instructions the agent follows
 ├── scripts/demo-overlay.js      DemoKit: spotlight, tooltips, captions, cursor, speech, controls
 ├── scripts/run-demo.mjs         standalone runner (Playwright) for shell-only agents
+├── scripts/scan-page.js         lists a page's elements with ready-to-use selectors
 ├── references/steps.md          demo plan format
 └── examples/demo-plan.example.json
 ```

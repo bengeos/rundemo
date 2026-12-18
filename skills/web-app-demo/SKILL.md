@@ -36,23 +36,27 @@ For a meeting, prefer a browser that is the presenter's real, signed-in Chrome, 
 
 ## 2. Build the demo plan
 
-1. **Brief.** Ask only for what's missing, in one short question:
-   - the app URL;
-   - the audience and goal ("investors, 5 minutes", "new users, onboarding");
-   - which flows to show;
-   - length;
-   - narration language;
-   - **pace**: `auto` (runs by itself) or `manual` (waits for → or PageDown between steps, which suits Q&A).
+Prepare fast: the presenter is waiting. Don't ask for anything you can default, and don't explore the app by hand when a scan will do.
+
+1. **Brief.** Only the app URL is required; ask for it if it's missing, and nothing else. Take the rest from the request, or use these defaults and say which you used:
+   - audience and goal: a first-time viewer, general overview;
+   - flows: the main ones the scan shows;
+   - length: 3 minutes;
+   - narration language: the language of the request;
+   - **pace**: `auto` (runs by itself). Use `manual` (waits for → or PageDown between steps) when they want Q&A.
 2. **Sign-in.** The presenter signs in before the demo. In runner mode, `node scripts/run-demo.mjs --open <url>` opens the demo browser profile so they can sign in once; it remembers the session. Never type real passwords. Prefer a demo or test account with sample data.
-3. **Read the screens.** Inspect each page you'll show (accessibility tree, DOM or screenshot). Pick stable selectors. In priority order: `#id`, `[data-testid=…]`, `[aria-label=…]`, then `text=Visible label`.
+3. **Scan the screens.** Get every page you'll show in one go. The scan returns each page's headings and its visible buttons, links and fields as `[selector, kind, label]`, with selectors that are ready to paste into the plan.
+   - Runner mode: `node scripts/run-demo.mjs --scan <url> <url> …` scans all the pages in one command, using the signed-in demo profile.
+   - Inject mode: run the text of `scripts/scan-page.js` in the page with the browser's JavaScript tool. It's small, so don't inject DemoKit just to look at a page.
+   - Don't take screenshots or read the full DOM unless the scan isn't enough. A selector of `?` means no stable one was found: write one by hand (`#id`, `[data-testid=…]`, `[aria-label=…]`, then `text=Visible label`). Elements that only appear after a click, such as a dialog, aren't in the scan: scan again after opening them, or let the rehearsal catch a wrong guess.
 4. **Write the plan** as JSON segments: one segment per page load. Format and example: `references/steps.md` and `examples/demo-plan.example.json`.
    - Spoken style: short sentences, one idea per step, the benefit before the button name.
    - Open with a title card and end with a recap card.
    - About 150 spoken words per minute at rate 1.
 5. **Review.** Before a live meeting, show the presenter the plan as a compact table (step, what's shown, narration) and let them edit it. Save it as `demo-plan-<app>.json` next to their project so it can be rerun. Skip the review only if they say "just run it".
-6. **Rehearse** when there's time.
-   - Runner mode: `node scripts/run-demo.mjs plan.json --rehearse`. It runs muted and fast, prints `warning` lines for missing elements, and exits with code 4 if there are any.
-   - Inject mode: `start(steps, {muted: true, rate: 1.6})` and check `status().warnings`.
+6. **Rehearse.** It takes seconds, so always do it. A rehearsal runs every action for real but skips narration, pauses and cursor animation.
+   - Runner mode: `node scripts/run-demo.mjs plan.json --rehearse`. It prints `warning` lines for missing elements, and exits with code 4 if there are any.
+   - Inject mode: `start(steps, {dry: true})` and check `status().warnings`.
    - Fix selectors, then reset the app's data.
 
 ## 3A. Run it: inject mode
