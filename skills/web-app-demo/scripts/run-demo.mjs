@@ -45,6 +45,10 @@ if (!pw) {
 }
 const chromium = pw.chromium || (pw.default && pw.default.chromium);
 
+const planPath = flag('--scan') || flag('--open') ? null : resolve(positional[0]);
+const plan = planPath && JSON.parse(readFileSync(planPath, 'utf8'));
+const cloudVoice = !!(plan && plan.options && plan.options.tts) && !flag('--rehearse');
+
 const profile = resolve(opt('--profile', join(homedir(), '.web-app-demo', 'profile')));
 mkdirSync(profile, { recursive: true });
 const wanted = opt('--browser', null);
@@ -54,6 +58,7 @@ for (const channel of channels) {
   try {
     ctx = await chromium.launchPersistentContext(profile, {
       headless: flag('--headless'), channel, viewport: null,
+      bypassCSP: cloudVoice, // narration clips are passed to the page as data: URLs, which a strict site policy would block
       args: ['--start-maximized', '--autoplay-policy=no-user-gesture-required'],
       // keep audio on, and hide the "controlled by automated test software" bar on a shared screen
       ignoreDefaultArgs: ['--mute-audio', '--enable-automation'],
@@ -87,12 +92,18 @@ if (flag('--open')) {
   process.exit(0);
 }
 
-const planPath = resolve(positional[0]);
-const plan = JSON.parse(readFileSync(planPath, 'utf8'));
 const overlay = readFileSync(join(here, 'demo-overlay.js'), 'utf8');
 const rehearse = flag('--rehearse');
 const opts = { ...(plan.options || {}), ...(rehearse ? { muted: true, dry: true } : {}) };
 const segments = plan.segments || [{ url: plan.url, steps: plan.steps || [] }];
+if (cloudVoice) {
+  const { ensureAudio } = await import('./tts.mjs');
+  const clip = await ensureAudio(plan, planPath, m => log('audio', m));
+  for (const seg of segments) for (const s of seg.steps || []) {
+    const file = s.say && clip(s.say);
+    if (file) s.audio = 'data:audio/mpeg;base64,' + readFileSync(file).toString('base64');
+  }
+}
 const startAt = Math.max(1, parseInt(opt('--segment', '1'), 10)) - 1;
 const allWarnings = [];
 

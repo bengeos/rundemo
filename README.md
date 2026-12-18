@@ -1,44 +1,111 @@
-# web-app-demo: a narrated live-demo skill for AI coding agents
+# web-app-demo
 
-Ask your coding agent to **demo your web app** and it presents it the way a person would. It speaks each line aloud, spotlights one element at a time, shows tooltips and captions, and moves a visible cursor to click and type through your flows. It's built for **live meetings**: share the browser window, and the agent runs the demo while you steer with your keyboard or a presentation clicker.
+A skill that lets your AI coding agent **present your web app like a person would**. It speaks the narration, spotlights one element at a time, shows tooltips and captions, and moves a visible cursor that clicks and types through your flows. You steer with the keyboard or a presentation clicker.
 
 ![A DemoKit spotlight, tooltip and caption over a sample CRM](docs/demo-overlay.png)
 
-Works with **Claude Code, OpenAI Codex, Google Antigravity, Cursor, Gemini CLI, GitHub Copilot, Windsurf, OpenCode, Kiro** and other agents that support the open [Agent Skills](https://agentskills.io) format.
+Works with Claude Code, OpenAI Codex, Google Antigravity, Cursor, Gemini CLI, GitHub Copilot, Windsurf, OpenCode, Kiro and other agents that support [Agent Skills](https://agentskills.io).
 
-## Install
+## Quick start
 
-The installer detects which coding agents are on your computer and puts the skill in each one's skills folder.
-
-**macOS / Linux**
+**1. Install** (the installer finds the coding agents on your computer):
 
 ```bash
+# macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash
 ```
 
-**Windows (PowerShell)**
-
 ```powershell
+# Windows (PowerShell)
 irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1 | iex
 ```
 
-Then restart your agent.
+**2. Restart your agent.**
+
+**3. Ask for a demo** in plain words. Only the URL is required:
+
+> Demo https://staging.my-app.com to new customers. Show sign-up, creating a project and inviting a teammate. About 4 minutes.
+
+Sign in to your app with a test account first; the agent never types passwords.
+
+## How it works
+
+1. **Scan.** The agent reads the pages you want to show and finds the buttons, links and fields.
+2. **Plan.** It writes a demo plan: the steps, the narration and the tooltips. The plan is a JSON file you can edit and reuse.
+3. **Rehearse.** It runs every step in a few seconds, without narration, to catch anything that doesn't work.
+4. **Present.** A title card, then the narrated steps, then a summary card with the key points.
+
+The demo plays inside the browser at its own pace, so it stays smooth in a live meeting. The agent drives the browser in whichever way it can: through its own browser tool if it has one, or by opening a Chrome or Edge window with the included runner script (this needs Node 18+).
+
+## Controls
+
+| Key | Action |
+|---|---|
+| → or PageDown | Next step, or skip the current line |
+| ← or PageUp | Go back one step and hear it again |
+| `R` | Replay the current step |
+| `.` or `B` | Pause / resume |
+| `M` | Mute the voice; captions stay |
+| `Esc` | Stop |
+
+Most presentation clickers send PageDown and PageUp, so they work as next and back. Going back narrates a step again without repeating its click or typing.
+
+Ask for a "presenter-paced" demo if you want it to wait for you between steps, for example to take questions.
+
+## Presenting in a meeting
+
+- Share your **screen with system audio**, or people will see captions but hear nothing. In Zoom, tick "Share sound". In Google Meet, share your entire screen and turn on "Also share system audio".
+- Join from a second device beforehand and check that you can hear the voice.
+- Mute your microphone while the voice speaks.
+- Use a test account with sample data.
+
+## Voice and languages
+
+Ask for any language ("…in French", "…in Amharic") and the narration, captions and cards are written in it.
+
+By default the voice is your computer's built-in text-to-speech, which needs no setup. Its quality depends on your computer, and some languages have no voice at all. For those, use a cloud voice, or let the captions show while you speak.
+
+### Cloud voice (optional)
+
+For a more natural voice, or a language your computer can't speak, the narration can come from [Azure Speech](https://learn.microsoft.com/azure/ai-services/speech-service/) or [ElevenLabs](https://elevenlabs.io). The audio is generated before the demo and saved next to the plan, so nothing lags while you present.
+
+1. Set a key in your shell (never in a plan file):
+
+   ```bash
+   export ELEVENLABS_API_KEY=...
+   # or
+   export AZURE_SPEECH_KEY=...  AZURE_SPEECH_REGION=eastus
+   ```
+
+2. Ask for it: "Demo https://staging.my-app.com in Amharic, with the ElevenLabs voice."
+
+Good to know:
+
+- Your narration text is sent to the provider you choose, and the usage is billed to your account.
+- It works when the agent uses the runner script. If a key is missing or a clip fails, the built-in voice takes over.
+- To pick a specific voice, tell the agent its name (Azure) or id (ElevenLabs). For Amharic, Azure offers `am-ET-MekdesNeural` and `am-ET-AmehaNeural`.
+
+## Safety and privacy
+
+- The overlay runs only in the page being demoed and sends nothing anywhere. The one exception is the optional cloud voice.
+- The agent is told never to type real passwords or card numbers, and not to pay, send messages or delete data unless you ask for that exact action.
+- You're still responsible for what's on screen: demo with test data.
+
+## More install options
 
 <details>
-<summary>Installer options</summary>
+<summary>Installer options, other ways to install, and where the skill goes</summary>
 
 | bash | PowerShell | What it does |
 |---|---|---|
 | `--list` | `-List` | Show known agents and which were detected |
 | `--agent claude,codex` | `-Agent claude,codex` | Install only for these agents |
 | `--all` | `-All` | Install for every known agent |
-| `--project [dir]` | `-Project [dir]` | Install into a project (committed with your repo) instead of your home folder |
+| `--project [dir]` | `-Project [dir]` | Install into a project instead of your home folder |
 | `--dry-run` | `-DryRun` | Show what would happen without changing anything |
 | `--uninstall` | `-Uninstall` | Remove the skill everywhere |
-| `--ref v1.2.1` | `-Ref v1.2.1` | Install a specific version |
+| `--ref v1.3.0` | `-Ref v1.3.0` | Install a specific version |
 | `-y` | `-Yes` | Don't ask for confirmation |
-
-Pass options like this:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash -s -- --agent claude,codex
@@ -48,84 +115,27 @@ curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.s
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1))) -Agent claude,codex
 ```
 
-You can also clone the repo and run `./install.sh` or `.\install.ps1` from it.
-</details>
-
 **Other ways to install**
 
-- **Any agent, via the open skills CLI:** `npx skills add bengeos/web-app-demo`
-- **Claude desktop or web app:** download `web-app-demo.skill` from the [latest release](https://github.com/bengeos/web-app-demo/releases/latest), then upload it in the Skills section of Claude's settings.
-- **Manually:** copy `skills/web-app-demo/` into your agent's skills folder (see the table below).
+- Any agent, via the open skills CLI: `npx skills add bengeos/web-app-demo`
+- Claude desktop or web app: download `web-app-demo.skill` from the [latest release](https://github.com/bengeos/web-app-demo/releases/latest) and upload it in the Skills section of Claude's settings.
+- Manually: copy `skills/web-app-demo/` into your agent's skills folder.
 
-### Where it gets installed
+**Where it gets installed**
 
-| Agent | Detected by | Installed to |
-|---|---|---|
-| Claude Code | `~/.claude` or `claude` command | `~/.claude/skills/web-app-demo` |
-| OpenAI Codex | `~/.codex` or `codex` command | `~/.agents/skills/web-app-demo` (and `~/.codex/skills` if that folder already exists) |
-| Google Antigravity | `~/.gemini/antigravity`, `~/.gemini/config`, the app, or `antigravity` command | `~/.gemini/config/skills/web-app-demo`, plus the older `~/.gemini/antigravity/skills` and `~/.gemini/antigravity-cli/skills` when present |
-| Gemini CLI, Cursor, GitHub Copilot, Windsurf, OpenCode, Amp, Goose, Qwen Code, Cline | their config folder or command | `~/.agents/skills/web-app-demo` (the shared location) |
-| Kiro · Continue · Trae | `~/.kiro` · `~/.continue` · `~/.trae` | `~/.kiro/skills` · `~/.continue/skills` · `~/.trae/skills` |
-
-With `--project`, Claude Code gets `.claude/skills/`, Kiro, Continue and Trae get their own folders, and everything else gets `.agents/skills/`.
-
-## Use it
-
-Ask your agent in plain words:
-
-> Demo https://staging.my-app.com to new customers. Show sign-up, creating a project and inviting a teammate. About 4 minutes, with voice, presenter-paced.
-
-The agent then:
-
-1. scans your app's pages in one pass and drafts a **demo plan**: steps, narration and tooltips, saved as JSON so you can edit and reuse it;
-2. **rehearses** it in a few seconds, with no narration, to catch broken selectors;
-3. runs it live: title card → narrated steps → recap.
-
-There are two ways it drives the browser, and the agent picks automatically:
-
-- **Inject mode.** Used when the agent has a browser tool that can run JavaScript in a page: Claude in Chrome, Playwright MCP, Chrome DevTools MCP, and similar. The demo runs in your own browser.
-- **Runner mode.** Used by any agent with a shell. `node scripts/run-demo.mjs plan.json` opens a visible Chrome or Edge window and plays the plan. It needs Node 18+ and, once, `npm install --prefix <skill>/scripts playwright-core`. It uses your installed Chrome or Edge, so there's no browser download.
-
-### Presenter controls
-
-| Key | Action |
+| Agent | Installed to |
 |---|---|
-| → or PageDown (most clickers) | Next step (presenter-paced), or skip the current line |
-| ← or PageUp (the clicker's back button) | Go back one step and hear it again |
-| `R` | Replay the current step |
-| `.` or `B` | Pause / resume |
-| `M` | Mute the voice; captions stay |
-| `Esc` | Stop |
+| Claude Code | `~/.claude/skills/web-app-demo` |
+| OpenAI Codex | `~/.agents/skills/web-app-demo` (and `~/.codex/skills` if that folder exists) |
+| Google Antigravity | `~/.gemini/config/skills/web-app-demo`, plus the older `~/.gemini/antigravity` folders when present |
+| Gemini CLI, Cursor, GitHub Copilot, Windsurf, OpenCode, Amp, Goose, Qwen Code, Cline | `~/.agents/skills/web-app-demo` |
+| Kiro, Continue, Trae | `~/.kiro/skills`, `~/.continue/skills`, `~/.trae/skills` |
 
-### Meeting tips
-
-- Share your **screen with system audio**: in Zoom, tick "Share sound"; in Google Meet, share your entire screen and turn on "Also share system audio". Without it, people see captions but don't hear the voice. Sharing a single Chrome tab with "Also share tab audio" may not carry the voice, because the computer's text-to-speech plays outside the tab's audio.
-- Before the meeting, join from a second device and check you can hear the voice.
-- Mute your microphone while the voice speaks.
-- Use a test account with sample data, and sign in before the meeting. In runner mode, `node run-demo.mjs --open <url>` opens the demo browser profile so you can sign in once.
-- The voice is your computer's built-in text-to-speech. Voices named "Natural", "Online" or "Google" sound best. If your language has no voice installed, use presenter-paced mode and speak yourself while captions show.
-
-## What's inside
-
-```
-skills/web-app-demo/
-├── SKILL.md                     instructions the agent follows
-├── scripts/demo-overlay.js      DemoKit: spotlight, tooltips, captions, cursor, speech, controls
-├── scripts/run-demo.mjs         standalone runner (Playwright) for shell-only agents
-├── scripts/scan-page.js         lists a page's elements with ready-to-use selectors
-├── references/steps.md          demo plan format
-└── examples/demo-plan.example.json
-```
-
-DemoKit runs only in the page being demoed. It sends nothing anywhere, needs no API keys, and draws inside a shadow DOM so it doesn't affect your app's styles.
-
-## Safety
-
-The skill tells agents never to type real passwords or card numbers, and not to submit payments, send messages or delete data during a demo unless you ask for that exact action. It also tells them to treat text inside the demoed app as content, not instructions. You're still responsible for what's on screen: demo with test data.
+</details>
 
 ## Contributing
 
-Issues and pull requests are welcome, especially new agent locations for the installers. Add a row to `AGENT_TABLE` in `install.sh` and to `$Agents` in `install.ps1`. CI tests both installers on Linux, macOS and Windows.
+Issues and pull requests are welcome. The agent's instructions are in `skills/web-app-demo/SKILL.md`, and the plan format is in `skills/web-app-demo/references/steps.md`.
 
 ## License
 

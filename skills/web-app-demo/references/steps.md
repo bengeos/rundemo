@@ -53,7 +53,7 @@ A plan is a list of segments, one per page load. A segment with a `url` opens th
 
 ## Options (second argument to `start`, or `DemoKit.config`)
 
-`pace` (`auto` / `manual`) · `rate` (0.5–2) · `pitch` · `lang` (e.g. `en-US`, `en-GB`, `am-ET`) · `voice` (name or part of a name) · `muted` · `accent` (highlight color) · `dim` (0–1 darkness) · `cursor` (show the animated cursor) · `stepGap` · `typeDelay` (ms per character)
+`pace` (`auto` / `manual`) · `rate` (0.5–2) · `pitch` · `lang` (e.g. `en-US`, `en-GB`, `am-ET`) · `voice` (name or part of a name) · `muted` · `accent` (highlight color) · `dim` (0–1 darkness) · `cursor` (show the animated cursor) · `stepGap` · `typeDelay` (ms per character) · `tts` (runner mode: `{"provider": "azure" | "elevenlabs", "voice": …, "model": …}` narrates with a pre-generated cloud voice; see SKILL.md)
 
 ## Writing good narration
 

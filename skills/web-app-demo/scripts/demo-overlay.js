@@ -9,11 +9,12 @@
  *   back(n?) replay(step?)    narrate again from n steps back, or from a step number; actions already done are not repeated
  *   say(text) focus(target, tip?) caption(text) card(title, sub, points?) clear() destroy()
  *   start(steps, {dry: true}) is a rehearsal: every action runs, but with no narration, pauses or cursor animation
- * Step: {target, say, tip, action, value, when, focus, waitFor, timeout, pause, required, label, card, sub, points, hold}
+ * Step: {target, say, tip, action, value, when, focus, waitFor, timeout, pause, required, label, card, sub, points, hold, audio}
+ *   audio is the URL of a pre-generated narration clip; without it the browser's own voice speaks
  */
 (() => {
   if (window.DemoKit && window.DemoKit.version) return 'DemoKit ' + window.DemoKit.version + ' already loaded';
-  const VERSION = '1.2.1';
+  const VERSION = '1.3.0';
   const STOP = { stop: true }, JUMP = { jump: true };
   const cfg = { rate: 1, pitch: 1, voice: null, lang: 'en-US', pace: 'auto', accent: '#7c5cff', dim: 0.55,
     muted: false, cursor: true, stepGap: 500, typeDelay: 45, dry: false };
@@ -164,10 +165,25 @@
       synth.speak(u);
     });
   }
-  async function say(text) {
+  // A pre-generated clip (step.audio). Resolves false if it can't play, so the built-in voice takes over.
+  function playClip(url) {
+    return new Promise(res => {
+      const a = new Audio(url); a.playbackRate = cfg.rate;
+      const fin = ok => { clearInterval(iv); a.pause(); res(ok); };
+      const iv = setInterval(() => {
+        if (stopped || skip) return fin(true);
+        a.muted = cfg.muted;
+        if (paused !== a.paused && !a.ended) paused ? a.pause() : a.play().catch(() => {});
+      }, 100);
+      a.onended = () => fin(true); a.onerror = () => fin(false);
+      a.play().then(() => { st.audio = 'speaking'; }, () => fin(false));
+    });
+  }
+  async function say(text, audio) {
     if (!text) return;
     caption(text);
     if (cfg.dry) return;
+    if (audio && !cfg.muted && await playClip(audio)) { if (st.audio === 'speaking') st.audio = 'ok'; return; }
     const chunks = text.match(/[^.!?;:።፧፨፤。！？।؟۔]+[.!?;:።፧፨፤。！？।؟۔]*\s*/g) || [text]; // short chunks avoid Chrome's ~15s cut-off; includes Ethiopic, CJK, Devanagari and Arabic-script sentence marks
     for (const c of chunks) { if (stopped || skip) break; if (c.trim()) await speakChunk(c.trim()); while (paused && !stopped) await sleep(120); }
     if (st.audio === 'speaking') st.audio = 'ok';
@@ -214,7 +230,7 @@
 
   // ---------- runner ----------
   async function runStep(s, i, review) {
-    if (s.card) { focusOff(); caption(''); showCard(s.card, s.sub, false, s.points); await sleep(400); await say(s.say); await wait(s.hold ?? (s.points ? 4000 : 900)); await gate(); hideCard(); caption(''); return; }
+    if (s.card) { focusOff(); caption(''); showCard(s.card, s.sub, false, s.points); await sleep(400); await say(s.say, s.audio); await wait(s.hold ?? (s.points ? 4000 : 900)); await gate(); hideCard(); caption(''); return; }
     let el = null;
     if (s.target) {
       el = await waitFor(s.target, review ? 1500 : s.timeout || (cfg.dry ? 3000 : 8000));
@@ -225,12 +241,12 @@
       if (r.top < 60 || r.bottom > innerHeight - 120) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(500); }
       if (s.focus !== false) focusOn(el, s.tip); else { focusOff(); }
     } else if (!s.keepFocus) focusOff();
-    if (review) await say(s.say); // a replayed step is narrated again, but its action is not repeated
+    if (review) await say(s.say, s.audio); // a replayed step is narrated again, but its action is not repeated
     else {
       const act = async () => { await doAction(s, el); acted.add(i); };
-      if (s.when === 'before') { await act(); await gate(); await say(s.say); }
-      else if (s.when === 'during') { await Promise.all([say(s.say), act()]); }
-      else { await say(s.say); await gate(); skip = false; await act(); }
+      if (s.when === 'before') { await act(); await gate(); await say(s.say, s.audio); }
+      else if (s.when === 'during') { await Promise.all([say(s.say, s.audio), act()]); }
+      else { await say(s.say, s.audio); await gate(); skip = false; await act(); }
       if (s.waitFor && !(await waitFor(s.waitFor, s.timeout || 10000))) st.warnings.push(`step ${i + 1}: waitFor timed out: ${s.waitFor}`);
     }
     skip = false;

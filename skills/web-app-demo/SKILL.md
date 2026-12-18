@@ -7,7 +7,7 @@ description: Run a narrated live demo of a web app in the browser with spoken na
 
 Present a web application like a human presenter. The agent:
 
-- **speaks** each line aloud with the browser's built-in text-to-speech, and shows it as a caption;
+- **speaks** each line aloud with the browser's built-in text-to-speech (or an optional cloud voice), and shows it as a caption;
 - **focuses** on one element at a time by dimming the rest of the page and outlining that element;
 - **explains** with a tooltip next to the element;
 - **acts** by moving a visible cursor, then clicking, typing, selecting, hovering and scrolling;
@@ -65,7 +65,7 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
 For each segment:
 
 1. **Navigate** to the segment's URL if it has one. Otherwise stay on the current page. Wait for the page to settle.
-2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.2.1 loaded`. Injecting twice is harmless.
+2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.3.0 loaded`. Injecting twice is harmless.
 3. **Unlock audio.** Browsers block speech until the page gets a real click.
    - First segment: `DemoKit.ready("App name", "subtitle")` shows a title card with a **Start demo** button and returns its `clickX`/`clickY`. Click it with the browser tool's **real click**, by element or by those viewport coordinates, not with JavaScript. Or let the presenter click it as the opening moment.
    - After any later page load: check `DemoKit.status().audio`. If it is `locked`, call `DemoKit.unlock()` and real-click the small **Enable voice** button it returns.
@@ -92,6 +92,21 @@ node scripts/run-demo.mjs plan.json --json         # the live demo
   - `--browser msedge`: use Edge instead of Chrome.
   - `--profile DIR`: use a different browser profile folder.
 - If Playwright is missing, the script prints the one install command it needs. Run it, then retry.
+
+## Cloud voice (optional, runner mode)
+
+The built-in voice depends on the presenter's computer and may not exist for the narration language (Amharic, for example). For a better voice, or a language the computer can't speak, pre-generate the narration with Azure Speech or ElevenLabs:
+
+1. The presenter sets the key in their own shell, never in the plan or the chat: `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`, or `ELEVENLABS_API_KEY`.
+2. Add `"tts": {"provider": "azure"}` or `"tts": {"provider": "elevenlabs"}` to the plan's `options`. Optional: `voice` (Azure voice name such as `am-ET-MekdesNeural`, or an ElevenLabs voice id) and, for ElevenLabs, `model`. Without `voice`, Azure picks one for `options.lang`.
+3. `node scripts/tts.mjs plan.json` generates the clips into `<plan name>.audio/` next to the plan. Do this during preparation so the live start is instant. `run-demo.mjs` generates any that are missing when it starts, and reuses clips until the text or voice changes.
+
+Rules:
+
+- Use it only when the presenter asks for a cloud voice or the language has no built-in voice, and tell them first: the narration text is sent to that provider, and it is billed to their account.
+- If a key is missing or a clip fails, that line falls back to the built-in voice and the runner says so. Read its `audio` lines.
+- Inject mode can't load the clips, so it always uses the built-in voice. Use runner mode for a cloud voice.
+- For Amharic: Azure has `am-ET-MekdesNeural` and `am-ET-AmehaNeural`; ElevenLabs needs the default `eleven_v4` model.
 
 ## When a step should be `action: "agent"`
 
@@ -123,7 +138,7 @@ In inject mode the agent can also call `DemoKit.pause()`, `resume()`, `next()`, 
 - Mute your microphone while the voice speaks, so it isn't picked up twice.
 - Close notifications. Zoom the page to about 110–125% so text reads well over video.
 - Use test data, and reset it before the meeting.
-- `DemoKit.voices()` lists this computer's voices. Names with "Natural", "Online" or "Google" usually sound best. If the narration language has no installed voice, use captions plus manual pace and let the presenter speak.
+- `DemoKit.voices()` lists this computer's voices. Names with "Natural", "Online" or "Google" usually sound best. If the narration language has no installed voice, use a cloud voice (see above), or captions plus manual pace and let the presenter speak.
 
 ## Safety rules (always)
 
