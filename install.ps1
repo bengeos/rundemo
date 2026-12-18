@@ -1,10 +1,10 @@
 # web-app-demo skill installer (Windows PowerShell 5.1+ / PowerShell 7).
 # Detects installed coding agents and copies the skill into each agent's skills folder.
 #
-#   irm https://raw.githubusercontent.com/GluonTechnologies/web-app-demo/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1 | iex
 #
 # With options, download first:
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/GluonTechnologies/web-app-demo/main/install.ps1))) -Agent claude,codex
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1))) -Agent claude,codex
 #
 #   -Agent a,b      install only for these agents (ids from -List)
 #   -All            install for every known agent, detected or not
@@ -25,7 +25,7 @@ param(
   [switch]$Yes
 )
 $ErrorActionPreference = 'Stop'
-$Repo = 'GluonTechnologies/web-app-demo'
+$Repo = 'bengeos/web-app-demo'
 $Skill = 'web-app-demo'
 $HomeDir = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:HOME) { $env:HOME } else { [Environment]::GetFolderPath('UserProfile') }
 $Local = $env:LOCALAPPDATA

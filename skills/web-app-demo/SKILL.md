@@ -26,7 +26,7 @@ Use the first option that fits this agent:
 - Chrome DevTools MCP (`evaluate_script`);
 - any browser agent with an "evaluate/execute script" action.
 
-For a meeting, prefer a browser that is the presenter's real, signed-in Chrome, so they can share that tab with its audio. → Follow section 3A.
+For a meeting, prefer a browser that is the presenter's real, signed-in Chrome, so they can share it with system audio. → Follow section 3A.
 
 **B. Runner mode.** Use this when the agent only has a shell, for example Codex, Gemini CLI, Cursor or Antigravity without a script-capable browser tool. Or use it when the presenter wants a dedicated demo window.
 
@@ -109,7 +109,8 @@ In inject mode the agent can also call `DemoKit.pause()`, `resume()`, `next()`, 
 
 ## 5. Meeting checklist for the presenter
 
-- Share the **browser tab with audio** (Chrome tab share, tick "Also share tab audio"), or the window or screen with system audio. Without that, the audience sees captions but doesn't hear the voice.
+- Share the **screen with system audio** (Zoom: tick "Share sound"; Google Meet: share the entire screen and turn on "Also share system audio"). Without that, the audience sees captions but doesn't hear the voice. A Chrome tab share with "Also share tab audio" may not carry the voice, because the computer's text-to-speech plays outside the tab's audio.
+- Tell the presenter to check the sound from a second device before the meeting.
 - Mute your microphone while the voice speaks, so it isn't picked up twice.
 - Close notifications. Zoom the page to about 110–125% so text reads well over video.
 - Use test data, and reset it before the meeting.
@@ -124,7 +125,7 @@ In inject mode the agent can also call `DemoKit.pause()`, `resume()`, `next()`, 
 
 ## Troubleshooting
 
-- **No sound**: `status().audio` is `locked` or `blocked`. Repeat the unlock step with a real click. Check that the tab isn't muted and that audio is being shared.
+- **No sound**: `status().audio` is `locked` or `blocked`. Repeat the unlock step with a real click. Check that the tab isn't muted and that system audio is being shared.
 - **Highlight on the wrong element**: use a more specific selector. Test it with `DemoKit.find("…")`.
 - **Overlay vanished**: the page reloaded. Re-inject and continue with `start(steps.slice(n))`, or in runner mode `--segment N`.
 - **Voice cuts off**: DemoKit already speaks sentence by sentence. Shorten very long sentences.

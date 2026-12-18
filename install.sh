@@ -2,8 +2,8 @@
 # web-app-demo skill installer (macOS / Linux).
 # Detects installed coding agents and copies the skill into each agent's skills folder.
 #
-#   curl -fsSL https://raw.githubusercontent.com/GluonTechnologies/web-app-demo/main/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/GluonTechnologies/web-app-demo/main/install.sh | bash -s -- --agent claude,codex
+#   curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash -s -- --agent claude,codex
 #
 # Options:
 #   --agent a,b     install only for these agents (ids from --list)
@@ -16,7 +16,7 @@
 #   -y, --yes       don't ask for confirmation
 set -euo pipefail
 
-REPO="GluonTechnologies/web-app-demo"
+REPO="bengeos/web-app-demo"
 SKILL="web-app-demo"
 REF="main"
 AGENTS_ARG=""; ALL=0; PROJECT=""; UNINSTALL=0; DRY=0; LIST=0; YES=0

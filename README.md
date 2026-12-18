@@ -13,13 +13,13 @@ The installer detects which coding agents are on your computer and puts the skil
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/GluonTechnologies/web-app-demo/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-irm https://raw.githubusercontent.com/GluonTechnologies/web-app-demo/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1 | iex
 ```
 
 Then restart your agent.
@@ -41,11 +41,11 @@ Then restart your agent.
 Pass options like this:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/GluonTechnologies/web-app-demo/main/install.sh | bash -s -- --agent claude,codex
+curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash -s -- --agent claude,codex
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/GluonTechnologies/web-app-demo/main/install.ps1))) -Agent claude,codex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1))) -Agent claude,codex
 ```
 
 You can also clone the repo and run `./install.sh` or `.\install.ps1` from it.
@@ -53,8 +53,8 @@ You can also clone the repo and run `./install.sh` or `.\install.ps1` from it.
 
 **Other ways to install**
 
-- **Any agent, via the open skills CLI:** `npx skills add GluonTechnologies/web-app-demo`
-- **Claude desktop or web app:** download `web-app-demo.skill` from the [latest release](https://github.com/GluonTechnologies/web-app-demo/releases/latest), then upload it in the Skills section of Claude's settings.
+- **Any agent, via the open skills CLI:** `npx skills add bengeos/web-app-demo`
+- **Claude desktop or web app:** download `web-app-demo.skill` from the [latest release](https://github.com/bengeos/web-app-demo/releases/latest), then upload it in the Skills section of Claude's settings.
 - **Manually:** copy `skills/web-app-demo/` into your agent's skills folder (see the table below).
 
 ### Where it gets installed
@@ -97,7 +97,8 @@ There are two ways it drives the browser, and the agent picks automatically:
 
 ### Meeting tips
 
-- Share the **browser tab with audio**: in Chrome's share picker, tick "Also share tab audio". Without it, people see captions but don't hear the voice.
+- Share your **screen with system audio**: in Zoom, tick "Share sound"; in Google Meet, share your entire screen and turn on "Also share system audio". Without it, people see captions but don't hear the voice. Sharing a single Chrome tab with "Also share tab audio" may not carry the voice, because the computer's text-to-speech plays outside the tab's audio.
+- Before the meeting, join from a second device and check you can hear the voice.
 - Mute your microphone while the voice speaks.
 - Use a test account with sample data, and sign in before the meeting. In runner mode, `node run-demo.mjs --open <url>` opens the demo browser profile so you can sign in once.
 - The voice is your computer's built-in text-to-speech. Voices named "Natural", "Online" or "Google" sound best. If your language has no voice installed, use presenter-paced mode and speak yourself while captions show.
