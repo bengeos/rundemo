@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+// Standalone demo runner: opens a visible Chrome window (the one you screen share) and plays a demo plan
+// with DemoKit. Works from any coding agent that can run a shell command.
+//
+//   node run-demo.mjs <plan.json> [options]
+//   node run-demo.mjs --open <url>          open the browser with the demo profile (to sign in first)
+//
+// Options:
+//   --rehearse            muted, fast, prints warnings, closes at the end
+//   --segment <n>         start at segment n (1-based)
+//   --wait-start          let the presenter click "Start demo" instead of clicking it automatically
+//   --close               close the browser when the demo ends (default: keep it open)
+//   --browser <name>      chrome | msedge | chromium (default: first one found)
+//   --profile <dir>       browser profile folder (default: ~/.web-app-demo/profile; keeps sign-ins)
+//   --json                print status events as JSON lines (easier for agents to parse)
+//   --headless            no visible window (for automated tests only)
+//
+// Needs Playwright once:  npm install --prefix <this scripts folder> playwright-core
+import { readFileSync, mkdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const argv = process.argv.slice(2);
+const flag = n => argv.includes(n);
+const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
+const valueFlags = ['--segment', '--browser', '--profile', '--open'];
+const positional = argv.filter((a, i) => !a.startsWith('--') && !valueFlags.includes(argv[i - 1]));
+const json = flag('--json');
+const log = (ev, msg, extra = {}) => console.log(json ? JSON.stringify({ ev, msg, ...extra }) : `[demo] ${msg}`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+if (flag('--help') || (!positional[0] && !flag('--open'))) {
+  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n").slice(1, 20).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+  process.exit(positional[0] || flag('--open') ? 0 : 1);
+}
+
+let pw = null;
+for (const m of ['playwright', 'playwright-core']) { try { pw = await import(m); break; } catch { /* try next */ } }
+if (!pw) {
+  console.error(`Playwright is not installed. Run once:\n  npm install --prefix "${here}" playwright-core\nThen run this command again.`);
+  process.exit(2);
+}
+const chromium = pw.chromium || (pw.default && pw.default.chromium);
+
+const profile = resolve(opt('--profile', join(homedir(), '.web-app-demo', 'profile')));
+mkdirSync(profile, { recursive: true });
+const wanted = opt('--browser', null);
+const channels = wanted ? [wanted === 'chromium' ? undefined : wanted] : ['chrome', 'msedge', undefined];
+let ctx = null, lastErr = null;
+for (const channel of channels) {
+  try {
+    ctx = await chromium.launchPersistentContext(profile, {
+      headless: flag('--headless'), channel, viewport: null,
+      args: ['--start-maximized', '--autoplay-policy=no-user-gesture-required'],
+      // keep audio on, and hide the "controlled by automated test software" bar on a shared screen
+      ignoreDefaultArgs: ['--mute-audio', '--enable-automation'],
+    });
+    log('browser', `opened ${channel || 'chromium'} (profile: ${profile})`);
+    break;
+  } catch (e) { lastErr = e; }
+}
+if (!ctx) {
+  console.error('Could not start a browser. Install Google Chrome or Microsoft Edge, or run: npx playwright install chromium\n' + (lastErr && lastErr.message));
+  process.exit(3);
+}
+const page = ctx.pages()[0] || await ctx.newPage();
+let closed = false;
+ctx.on('close', () => { closed = true; });
+
+if (flag('--open')) {
+  await page.goto(opt('--open'));
+  log('open', 'Browser open. Sign in or set things up, then close the window when done.');
+  while (!closed) await sleep(500);
+  process.exit(0);
+}
+
+const planPath = resolve(positional[0]);
+const plan = JSON.parse(readFileSync(planPath, 'utf8'));
+const overlay = readFileSync(join(here, 'demo-overlay.js'), 'utf8');
+const rehearse = flag('--rehearse');
+const opts = { ...(plan.options || {}), ...(rehearse ? { muted: true, rate: 1.6, stepGap: 100, typeDelay: 10 } : {}) };
+const segments = plan.segments || [{ url: plan.url, steps: plan.steps || [] }];
+const startAt = Math.max(1, parseInt(opt('--segment', '1'), 10)) - 1;
+const allWarnings = [];
+
+async function settle() {
+  await page.waitForLoadState('domcontentloaded').catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+}
+const evalSafe = async (fn, arg) => { try { return await page.evaluate(fn, arg); } catch (e) { return { __error: e.message }; } };
+
+async function handoff(step) {
+  // Do the step with real browser input. step.do: {click}|{fill:[sel,text]}|{press:key}|{goto:url}|{upload:[sel,path]}
+  const d = step.do || (step.target ? { click: step.target } : null);
+  if (!d) return;
+  if (d.click) await page.locator(d.click).first().click();
+  else if (d.fill) await page.locator(d.fill[0]).first().fill(d.fill[1]);
+  else if (d.press) await page.keyboard.press(d.press);
+  else if (d.goto) await page.goto(d.goto);
+  else if (d.upload) await page.locator(d.upload[0]).first().setInputFiles(resolve(dirname(planPath), d.upload[1]));
+}
+
+let presenterStopped = false;
+for (let si = startAt; si < segments.length && !closed && !presenterStopped; si++) {
+  const seg = segments[si];
+  if (seg.url && page.url() !== seg.url) { log('navigate', `segment ${si + 1}: ${seg.url}`); await page.goto(seg.url); }
+  await settle();
+  await page.evaluate(overlay);
+  const audio = await evalSafe(() => window.DemoKit.status().audio);
+  if (audio === 'locked') {
+    if (si === startAt) {
+      await page.evaluate(([t, s]) => window.DemoKit.ready(t, s), [plan.app || 'Live demo', plan.subtitle || '']);
+      if (flag('--wait-start') && !rehearse) {
+        log('waiting', 'Waiting for the presenter to click "Start demo" in the browser...');
+        while (!closed && (await evalSafe(() => window.DemoKit.status().state)) !== 'ready') await sleep(300);
+      } else { await sleep(1200); await page.locator('#demokit-start').click(); }
+    } else {
+      await page.evaluate(() => window.DemoKit.unlock());
+      await page.locator('#demokit-unlock').click().catch(() => {});
+    }
+  }
+  await page.evaluate(([s, o]) => window.DemoKit.start(s, o), [seg.steps || [], opts]);
+  let lastIndex = -1, lastWarnings = [];
+  while (!closed) {
+    const st = await evalSafe(() => window.DemoKit && window.DemoKit.status());
+    if (!st || st.__error) { log('segment-end', `segment ${si + 1} left the page (navigation)`); break; }
+    lastWarnings = st.warnings || [];
+    if (st.index !== lastIndex) {
+      lastIndex = st.index;
+      log('step', `segment ${si + 1} · step ${st.index + 1}/${st.total}: ${st.label}`, { segment: si + 1, step: st.index + 1, total: st.total });
+    }
+    if (st.state === 'handoff') {
+      const step = seg.steps[st.index];
+      try { await handoff(step); } catch (e) { log('warning', `handoff failed on step ${st.index + 1}: ${e.message}`); }
+      const r = await evalSafe(() => window.DemoKit && window.DemoKit.resume());
+      if (!r || r.__error) { log('segment-end', `segment ${si + 1} continued on a new page`); break; }
+    }
+    if (['done', 'stopped', 'error'].includes(st.state)) {
+      if (st.state === 'stopped') { presenterStopped = true; log('stopped', 'Presenter stopped the demo (Esc).'); }
+      if (st.state === 'error') log('error', `segment ${si + 1}: ${st.error}`);
+      break;
+    }
+    await sleep(300);
+  }
+  allWarnings.push(...lastWarnings.map(w => `segment ${si + 1}: ${w}`));
+  await settle();
+}
+
+for (const w of allWarnings) log('warning', w);
+log('finished', presenterStopped ? 'Demo stopped.' : 'Demo finished.', { warnings: allWarnings.length });
+if (rehearse || flag('--close')) { await ctx.close(); process.exit(allWarnings.length ? 4 : 0); }
+log('open', 'Browser stays open for Q&A. Close the window (or press Ctrl+C) to end.');
+while (!closed) await sleep(500);

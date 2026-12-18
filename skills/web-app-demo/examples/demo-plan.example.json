@@ -1,0 +1,64 @@
+{
+  "app": "Acme CRM",
+  "subtitle": "Managing leads in two minutes",
+  "options": {
+    "pace": "auto",
+    "rate": 1.0,
+    "lang": "en-US",
+    "voice": null,
+    "accent": "#7c5cff"
+  },
+  "segments": [
+    {
+      "url": "https://app.example.com/leads",
+      "steps": [
+        {
+          "card": "Acme CRM",
+          "sub": "Managing leads in two minutes",
+          "say": "Let me show you how your sales team tracks every lead in one place."
+        },
+        {
+          "target": "text=Leads",
+          "tip": "Every lead, one list",
+          "say": "Everything starts on the Leads page."
+        },
+        {
+          "target": "#search",
+          "action": "type",
+          "value": "Abebe",
+          "when": "during",
+          "say": "Finding someone is instant. Just start typing."
+        },
+        {
+          "target": "text=Add lead",
+          "action": "click",
+          "waitFor": "[role=dialog]",
+          "tip": "One click to capture a lead",
+          "say": "Adding a new lead takes one click."
+        },
+        {
+          "target": "text=Reports",
+          "action": "agent",
+          "do": {
+            "click": "text=Reports"
+          },
+          "say": "Now let's look at the numbers."
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "target": "#revenue-chart",
+          "tip": "Updates live",
+          "say": "Revenue by month, updated as deals close."
+        },
+        {
+          "card": "Thank you",
+          "sub": "Questions?",
+          "say": "That's the tour. Happy to take questions."
+        }
+      ]
+    }
+  ]
+}

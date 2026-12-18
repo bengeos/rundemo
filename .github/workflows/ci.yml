@@ -1,0 +1,38 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  installers:
+    strategy:
+      matrix: { os: [ubuntu-latest, macos-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Check scripts
+        shell: bash
+        run: |
+          node --check skills/web-app-demo/scripts/demo-overlay.js
+          node --check skills/web-app-demo/scripts/run-demo.mjs
+          grep -q '^name: web-app-demo$' skills/web-app-demo/SKILL.md
+      - name: install.sh (fake home)
+        if: runner.os != 'Windows'
+        run: |
+          H="$(mktemp -d)"; mkdir -p "$H/.claude" "$H/.codex" "$H/.gemini/antigravity"
+          HOME="$H" ./install.sh -y
+          test -f "$H/.claude/skills/web-app-demo/SKILL.md"
+          test -f "$H/.agents/skills/web-app-demo/SKILL.md"
+          test -f "$H/.gemini/config/skills/web-app-demo/SKILL.md"
+          HOME="$H" ./install.sh --uninstall
+          test ! -e "$H/.claude/skills/web-app-demo"
+      - name: install.ps1 (fake home)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $H = Join-Path $env:RUNNER_TEMP 'fakehome'; New-Item -ItemType Directory -Force "$H/.claude","$H/.codex" | Out-Null
+          $env:USERPROFILE = $H
+          ./install.ps1 -Yes
+          if (-not (Test-Path "$H/.claude/skills/web-app-demo/SKILL.md")) { throw 'claude missing' }
+          if (-not (Test-Path "$H/.agents/skills/web-app-demo/SKILL.md")) { throw 'agents missing' }
+          ./install.ps1 -Uninstall
+          if (Test-Path "$H/.claude/skills/web-app-demo") { throw 'not removed' }
