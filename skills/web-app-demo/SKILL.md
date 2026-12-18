@@ -51,7 +51,8 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
    - Don't take screenshots or read the full DOM unless the scan isn't enough. A selector of `?` means no stable one was found: write one by hand (`#id`, `[data-testid=…]`, `[aria-label=…]`, then `text=Visible label`). Elements that only appear after a click, such as a dialog, aren't in the scan: scan again after opening them, or let the rehearsal catch a wrong guess.
 4. **Write the plan** as JSON segments: one segment per page load. Format and example: `references/steps.md` and `examples/demo-plan.example.json`.
    - Spoken style: short sentences, one idea per step, the benefit before the button name.
-   - Open with a title card and end with a recap card.
+   - Open with a title card.
+   - End with a summary card: `card` as the title, `sub` as a one-sentence description of what the app does for this audience, and `points` with 3–5 short bullets, one per thing you showed. Narrate the summary in `say` rather than reading the bullets word for word.
    - About 150 spoken words per minute at rate 1.
 5. **Review.** Before a live meeting, show the presenter the plan as a compact table (step, what's shown, narration) and let them edit it. Save it as `demo-plan-<app>.json` next to their project so it can be rerun. Skip the review only if they say "just run it".
 6. **Rehearse.** It takes seconds, so always do it. A rehearsal runs every action for real but skips narration, pauses and cursor animation.
@@ -73,7 +74,7 @@ For each segment:
    - `running` / `paused` / `waiting`: leave it alone. The presenter is in control.
    - `handoff`: do the step's real action (its `do` field, or a real click on its `target`) with the browser tool, then call `DemoKit.resume()`. If that loads a new page, go to the next segment.
    - `done`: go to the next segment. `stopped`: the presenter pressed Esc, so ask whether to continue. `error`: report it in one line.
-6. **End** on the recap card, then `DemoKit.clear()`.
+6. **End** on the summary card, then `DemoKit.clear()`. To bring the summary back during Q&A: `DemoKit.card(title, sub, points)`.
 
 ## 3B. Run it: runner mode
 
@@ -105,11 +106,15 @@ DemoKit's own clicks and typing are simulated events, which work in most apps. U
 | Key | Does |
 |---|---|
 | → or **PageDown** (most presentation clickers) | Next step in manual pace. In auto pace, skips the rest of the current line |
+| ← or **PageUp** (the clicker's back button) | Go back one step and hear it again. Press it more than once to go further back |
+| **R** | Replay the current step from its start |
 | **.** or **B** | Pause / resume |
 | **M** | Mute or unmute the voice (captions stay) |
 | **Esc** | Stop the demo |
 
-In inject mode the agent can also call `DemoKit.pause()`, `resume()`, `next()`, `mute()` and `stop()`. For an impromptu question ("show them settings"): pause, use `DemoKit.focus(target, tip)` and `DemoKit.say(text)`, then resume.
+A replayed step is highlighted and narrated again, but its click or typing is not repeated, so the app's data stays as it is. The demo then carries on forward from there. Going back works within the current page; it can't cross a page load.
+
+In inject mode the agent can also call `DemoKit.pause()`, `resume()`, `next()`, `back(n)`, `replay(step)`, `mute()` and `stop()`. `replay(step)` takes a step number and also works after the segment has ended, for example when someone asks to hear a part again during Q&A. For an impromptu question ("show them settings"): pause, use `DemoKit.focus(target, tip)` and `DemoKit.say(text)`, then resume.
 
 ## 5. Meeting checklist for the presenter
 

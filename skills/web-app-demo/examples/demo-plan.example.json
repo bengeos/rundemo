@@ -54,9 +54,10 @@
           "say": "Revenue by month, updated as deals close."
         },
         {
-          "card": "Thank you",
-          "sub": "Questions?",
-          "say": "That's the tour. Happy to take questions."
+          "card": "Acme CRM in short",
+          "sub": "One place for every lead, from first contact to closed deal.",
+          "points": ["Find any lead by typing a name", "Add a lead in one click", "See revenue update as deals close"],
+          "say": "To sum up: every lead lives in one place, adding one takes a click, and your numbers stay current. Happy to take questions."
         }
       ]
     }

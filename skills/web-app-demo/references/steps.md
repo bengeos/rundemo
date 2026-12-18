@@ -22,7 +22,7 @@ A plan is a list of segments, one per page load. A segment with a `url` opens th
     {
       "steps": [
         { "target": "#revenue-chart", "tip": "Updates live", "say": "Revenue by month, updated as deals close." },
-        { "card": "Thank you", "sub": "Questions?", "say": "That's the tour. Happy to take questions." }
+        { "card": "Acme CRM in short", "sub": "One place for every lead, from first contact to closed deal.", "points": ["Find any lead by typing a name", "Add a lead in one click", "See revenue update as deals close"], "say": "To sum up: every lead lives in one place, adding one takes a click, and your numbers stay current. Happy to take questions." }
       ]
     }
   ]
@@ -46,6 +46,7 @@ A plan is a list of segments, one per page load. A segment with a `url` opens th
 | `required` | `true` stops the demo if the target is missing. By default the step is narrated without a highlight and logged in `warnings`. |
 | `pause` | Milliseconds of quiet after the step (default 500). |
 | `card`, `sub`, `hold` | A full-screen title card instead of a page element (intro, chapter or outro). |
+| `points` | With `card`: a list of short bullet points shown under `sub`. Use it for the closing summary. The card stays up 4 seconds after the narration unless `hold` says otherwise. |
 | `do` | With `action: "agent"`: the real input to perform — `{"click": sel}`, `{"fill": [sel, text]}`, `{"press": "Enter"}`, `{"goto": url}`, `{"upload": [sel, file]}`. Defaults to a real click on `target`. |
 | `handoff` | Optional plain-language note of the agent action, shown in `status().handoff`. |
 | `label` | Short name shown in `status()`. |

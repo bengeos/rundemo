@@ -6,19 +6,21 @@
  *   start(steps, opts?)       run a list of steps in the background; returns immediately
  *   status()                  {state, index, total, label, audio, warnings, error, handoff}
  *   next() pause() resume() stop() mute(bool?) config(opts) voices()
- *   say(text) focus(target, tip?) caption(text) card(title, sub) clear() destroy()
+ *   back(n?) replay(step?)    narrate again from n steps back, or from a step number; actions already done are not repeated
+ *   say(text) focus(target, tip?) caption(text) card(title, sub, points?) clear() destroy()
  *   start(steps, {dry: true}) is a rehearsal: every action runs, but with no narration, pauses or cursor animation
- * Step: {target, say, tip, action, value, when, focus, waitFor, timeout, pause, required, label, card, sub, hold}
+ * Step: {target, say, tip, action, value, when, focus, waitFor, timeout, pause, required, label, card, sub, points, hold}
  */
 (() => {
   if (window.DemoKit && window.DemoKit.version) return 'DemoKit ' + window.DemoKit.version + ' already loaded';
   const VERSION = '1.1.0';
-  const STOP = { stop: true };
+  const STOP = { stop: true }, JUMP = { jump: true };
   const cfg = { rate: 1, pitch: 1, voice: null, lang: 'en-US', pace: 'auto', accent: '#7c5cff', dim: 0.55,
     muted: false, cursor: true, stepGap: 500, typeDelay: 45, dry: false };
   const st = { state: 'idle', index: -1, total: 0, label: '', audio: 'locked', warnings: [], error: null, handoff: null };
   let paused = false, stopped = false, skip = false, advanceResolve = null, handoffResolve = null;
   let trackEl = null, tipOn = false;
+  let lastSteps = [], acted = new Set(), jumpTo = null; // for replay: the steps, which actions are done, where to jump
   const synth = window.speechSynthesis || null;
 
   // ---------- DOM (inside a shadow root so page CSS can't interfere) ----------
@@ -42,6 +44,7 @@
   .card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(14,14,22,.95);color:#fff;text-align:center;opacity:0;transition:opacity .4s;padding:40px}
   .card h1{font-size:44px;margin:0 0 12px;font-weight:700}
   .card p{font-size:20px;opacity:.75;margin:0;max-width:760px}
+  .card ul{font-size:20px;line-height:1.6;text-align:left;margin:24px 0 0;padding-left:26px;max-width:760px}
   .start{pointer-events:auto;cursor:pointer;margin-top:30px;font:600 18px system-ui,sans-serif;padding:14px 30px;border:0;border-radius:999px;background:var(--a);color:#fff}
   .unl{position:fixed;left:16px;bottom:16px;pointer-events:auto;cursor:pointer;font:600 13px system-ui,sans-serif;padding:8px 14px;border:0;border-radius:999px;background:var(--a);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3)}
   .badge{position:fixed;top:14px;right:14px;background:rgba(18,18,26,.88);color:#fff;font-size:12px;padding:6px 12px;border-radius:999px;opacity:0;transition:opacity .2s}
@@ -58,7 +61,7 @@
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const wait = async ms => { if (cfg.dry) return; const end = Date.now() + ms; while (Date.now() < end && !skip && !stopped) await sleep(Math.min(100, end - Date.now())); };
-  const gate = async () => { while (paused && !stopped) await sleep(120); if (stopped) throw STOP; };
+  const gate = async () => { while (paused && !stopped) await sleep(120); if (stopped) throw STOP; if (jumpTo !== null) throw JUMP; };
   const showBadge = t => { badge.textContent = t; badge.classList.toggle('on', !!t); };
 
   // ---------- finding elements ----------
@@ -85,7 +88,7 @@
   }
   async function waitFor(t, timeout = 8000) {
     const end = Date.now() + timeout;
-    while (Date.now() < end) { if (stopped) throw STOP; const el = find(t); if (el) return el; await sleep(150); }
+    while (Date.now() < end) { if (stopped) throw STOP; if (jumpTo !== null) throw JUMP; const el = find(t); if (el) return el; await sleep(150); }
     return null;
   }
 
@@ -124,10 +127,11 @@
     d.style.left = (r.left + Math.min(r.width / 2, 40)) + 'px'; d.style.top = (r.top + r.height / 2) + 'px';
     setTimeout(() => d.remove(), 600);
   }
-  function showCard(title, sub, withStart) {
+  function showCard(title, sub, withStart, points) {
     card.innerHTML = '';
     const h = mk('', card, 'h1'); h.textContent = title || '';
     if (sub) { const p = mk('', card, 'p'); p.textContent = sub; }
+    if (points && points.length) { const ul = mk('', card, 'ul'); for (const t of points) mk('', ul, 'li').textContent = t; }
     let btn = null;
     if (withStart) { btn = mk('start', card, 'button'); btn.textContent = '▶  Start demo'; btn.id = 'demokit-start'; }
     card.classList.add('on'); card.style.pointerEvents = withStart ? 'auto' : 'none';
@@ -209,38 +213,50 @@
   }
 
   // ---------- runner ----------
-  async function run(steps, opts) {
-    config({ dry: false, ...(opts || {}) }); // a rehearsal must not leave the live run dry
-    stopped = false; paused = false; skip = false;
-    Object.assign(st, { state: 'running', index: -1, total: steps.length, warnings: [], error: null, handoff: null });
+  async function runStep(s, i, review) {
+    if (s.card) { focusOff(); caption(''); showCard(s.card, s.sub, false, s.points); await sleep(400); await say(s.say); await wait(s.hold ?? (s.points ? 4000 : 900)); await gate(); hideCard(); caption(''); return; }
+    let el = null;
+    if (s.target) {
+      el = await waitFor(s.target, review ? 1500 : s.timeout || (cfg.dry ? 3000 : 8000));
+      if (!el && !review) { st.warnings.push(`step ${i + 1}: not found: ${s.target}`); if (s.required) throw new Error('Required target not found: ' + s.target); }
+    }
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.top < 60 || r.bottom > innerHeight - 120) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(500); }
+      if (s.focus !== false) focusOn(el, s.tip); else { focusOff(); }
+    } else if (!s.keepFocus) focusOff();
+    if (review) await say(s.say); // a replayed step is narrated again, but its action is not repeated
+    else {
+      const act = async () => { await doAction(s, el); acted.add(i); };
+      if (s.when === 'before') { await act(); await gate(); await say(s.say); }
+      else if (s.when === 'during') { await Promise.all([say(s.say), act()]); }
+      else { await say(s.say); await gate(); skip = false; await act(); }
+      if (s.waitFor && !(await waitFor(s.waitFor, s.timeout || 10000))) st.warnings.push(`step ${i + 1}: waitFor timed out: ${s.waitFor}`);
+    }
+    skip = false;
+    await wait(s.pause ?? cfg.stepGap);
+    if (cfg.pace === 'manual' && i < lastSteps.length - 1) {
+      await gate();
+      st.state = 'waiting'; showBadge('Press → or PageDown to continue');
+      await new Promise(r => { advanceResolve = r; }); advanceResolve = null; showBadge('');
+      if (stopped) throw STOP; st.state = 'running';
+    }
+  }
+  // `from` is set only when replaying after the demo has ended: it keeps the steps, options and record of actions done
+  async function run(steps, opts, from) {
+    if (from === undefined) { config({ dry: false, ...(opts || {}) }); lastSteps = steps; acted = new Set(); st.warnings = []; } // a rehearsal must not leave the live run dry
+    stopped = false; paused = false; skip = false; jumpTo = null;
+    Object.assign(st, { state: 'running', index: -1, total: steps.length, error: null, handoff: null });
     try {
-      for (let i = 0; i < steps.length; i++) {
-        await gate();
-        const s = steps[i]; st.index = i; skip = false;
-        st.label = s.label || (s.say ? s.say.slice(0, 70) : (s.card || s.action || ''));
-        if (s.card) { focusOff(); caption(''); showCard(s.card, s.sub); await sleep(400); await say(s.say); await wait(s.hold ?? 900); hideCard(); caption(''); continue; }
-        let el = null;
-        if (s.target) {
-          el = await waitFor(s.target, s.timeout || (cfg.dry ? 3000 : 8000));
-          if (!el) { st.warnings.push(`step ${i + 1}: not found: ${s.target}`); if (s.required) throw new Error('Required target not found: ' + s.target); }
-        }
-        if (el) {
-          const r = el.getBoundingClientRect();
-          if (r.top < 60 || r.bottom > innerHeight - 120) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(500); }
-          if (s.focus !== false) focusOn(el, s.tip); else { focusOff(); }
-        } else if (!s.keepFocus) focusOff();
-        const act = () => doAction(s, el);
-        if (s.when === 'before') { await act(); await gate(); await say(s.say); }
-        else if (s.when === 'during') { await Promise.all([say(s.say), act()]); }
-        else { await say(s.say); await gate(); skip = false; await act(); }
-        if (s.waitFor && !(await waitFor(s.waitFor, s.timeout || 10000))) st.warnings.push(`step ${i + 1}: waitFor timed out: ${s.waitFor}`);
-        skip = false;
-        await wait(s.pause ?? cfg.stepGap);
-        if (cfg.pace === 'manual' && i < steps.length - 1) {
-          st.state = 'waiting'; showBadge('Press → or PageDown to continue');
-          await new Promise(r => { advanceResolve = r; }); advanceResolve = null; showBadge('');
-          if (stopped) throw STOP; st.state = 'running';
-        }
+      for (let i = from || 0; i < steps.length; i++) {
+        try {
+          await gate();
+          const s = steps[i], review = acted.has(i); st.index = i; skip = false;
+          st.label = s.label || (s.say ? s.say.slice(0, 70) : (s.card || s.action || ''));
+          showBadge(review ? '↺ Replaying (actions are not repeated)' : '');
+          await runStep(s, i, review);
+        } catch (e) { if (e !== JUMP) throw e; }
+        if (jumpTo !== null) { i = jumpTo - 1; jumpTo = null; hideCard(); }
       }
       st.state = 'done';
     } catch (e) {
@@ -270,6 +286,20 @@
     if (st.state === 'paused') { paused = false; st.state = 'running'; if (synth) synth.resume(); showBadge(''); }
     return st.state;
   }
+  // Narrate again from step n (1-based; default: the current step). Actions already done are not repeated.
+  function replay(n) {
+    if (!lastSteps.length) return 'nothing to replay';
+    if (st.state === 'handoff') return 'handoff';
+    const i = Math.max(0, Math.min(n ? n - 1 : st.index, lastSteps.length - 1));
+    if (active()) {
+      jumpTo = i; skip = true; paused = false; st.state = 'running';
+      if (synth) { synth.cancel(); synth.resume(); }
+      if (advanceResolve) advanceResolve();
+    } else if (['done', 'stopped', 'error'].includes(st.state)) run(lastSteps, null, i).catch(e => { st.state = 'error'; st.error = String(e); });
+    else return st.state;
+    return 'replaying from step ' + (i + 1);
+  }
+  const back = n => replay(Math.max(1, st.index + 1 - (n === undefined ? 1 : n)));
   function stop() { stopped = true; paused = false; if (synth) synth.cancel(); if (advanceResolve) advanceResolve(); if (handoffResolve) handoffResolve(); return 'stopping'; }
   function mute(v) { cfg.muted = v === undefined ? !cfg.muted : !!v; if (cfg.muted && synth) synth.cancel(); showBadge(cfg.muted ? '🔇 Muted (captions only)' : ''); setTimeout(() => { if (!paused && !advanceResolve) showBadge(''); }, 1800); return cfg.muted; }
 
@@ -279,6 +309,8 @@
     const editing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''));
     let hit = true;
     if (e.key === 'PageDown' || (e.key === 'ArrowRight' && !editing)) next();
+    else if (e.key === 'PageUp' || (e.key === 'ArrowLeft' && !editing)) back();
+    else if (!editing && (e.key === 'r' || e.key === 'R')) replay();
     else if (e.key === 'Escape') stop();
     else if (!editing && (e.key === '.' || e.key === 'b' || e.key === 'B')) (st.state === 'paused' ? resume() : pause());
     else if (!editing && (e.key === 'm' || e.key === 'M')) mute();
@@ -305,12 +337,12 @@
     },
     start(steps, opts) { if (active()) return 'already running'; run(steps || [], opts).catch(e => { st.state = 'error'; st.error = String(e); }); return 'started'; },
     status() { return JSON.parse(JSON.stringify(st)); },
-    next, pause, resume, stop, mute, config,
+    next, back, replay, pause, resume, stop, mute, config,
     voices() { return synth ? synth.getVoices().map(v => `${v.name} (${v.lang})`) : []; },
     say(text) { say(text); return 'speaking'; },
     focus(target, text) { const el = find(target); if (!el) return 'not found'; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => focusOn(el, text), 400); return 'ok'; },
     caption(text) { caption(text); return 'ok'; },
-    card(title, sub) { if (title) showCard(title, sub); else hideCard(); return 'ok'; },
+    card(title, sub, points) { if (title) showCard(title, sub, false, points); else hideCard(); return 'ok'; },
     find(target) { const el = find(target); return el ? (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + ' "' + (el.innerText || el.value || '').trim().slice(0, 60) + '"') : null; },
     clear() { focusOff(); caption(''); hideCard(); showBadge(''); return 'ok'; },
     destroy() { stop(); host.remove(); delete window.DemoKit; return 'removed'; },

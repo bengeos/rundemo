@@ -91,6 +91,8 @@ There are two ways it drives the browser, and the agent picks automatically:
 | Key | Action |
 |---|---|
 | → or PageDown (most clickers) | Next step (presenter-paced), or skip the current line |
+| ← or PageUp (the clicker's back button) | Go back one step and hear it again |
+| `R` | Replay the current step |
 | `.` or `B` | Pause / resume |
 | `M` | Mute the voice; captions stay |
 | `Esc` | Stop |
