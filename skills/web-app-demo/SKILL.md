@@ -65,7 +65,7 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
 For each segment:
 
 1. **Navigate** to the segment's URL if it has one. Otherwise stay on the current page. Wait for the page to settle.
-2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.2.0 loaded`. Injecting twice is harmless.
+2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.2.1 loaded`. Injecting twice is harmless.
 3. **Unlock audio.** Browsers block speech until the page gets a real click.
    - First segment: `DemoKit.ready("App name", "subtitle")` shows a title card with a **Start demo** button and returns its `clickX`/`clickY`. Click it with the browser tool's **real click**, by element or by those viewport coordinates, not with JavaScript. Or let the presenter click it as the opening moment.
    - After any later page load: check `DemoKit.status().audio`. If it is `locked`, call `DemoKit.unlock()` and real-click the small **Enable voice** button it returns.

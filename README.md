@@ -35,7 +35,7 @@ Then restart your agent.
 | `--project [dir]` | `-Project [dir]` | Install into a project (committed with your repo) instead of your home folder |
 | `--dry-run` | `-DryRun` | Show what would happen without changing anything |
 | `--uninstall` | `-Uninstall` | Remove the skill everywhere |
-| `--ref v1.2.0` | `-Ref v1.2.0` | Install a specific version |
+| `--ref v1.2.1` | `-Ref v1.2.1` | Install a specific version |
 | `-y` | `-Yes` | Don't ask for confirmation |
 
 Pass options like this:
