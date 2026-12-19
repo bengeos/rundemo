@@ -17,7 +17,7 @@
 //   --headless            no visible window (for automated tests only)
 //
 // Needs Playwright once:  npm install --prefix <this scripts folder> playwright-core
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readlinkSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { home } from './home.mjs';
@@ -51,6 +51,13 @@ const cloudVoice = !!(plan && plan.options && plan.options.tts) && !flag('--rehe
 
 const profile = resolve(opt('--profile', join(home, 'profile')));
 mkdirSync(profile, { recursive: true });
+// Chrome lets one window use a profile at a time, and marks it with a link that ends in its process number (not on Windows).
+let busy = false;
+try { process.kill(Number(readlinkSync(join(profile, 'SingletonLock')).split('-').pop()), 0); busy = true; } catch {}
+if (busy) {
+  console.error('A demo browser window is already open. Close it, then run this again. To keep it open, use another profile folder: --profile <dir>');
+  process.exit(3);
+}
 const wanted = opt('--browser', null);
 const channels = wanted ? [wanted === 'chromium' ? undefined : wanted] : ['chrome', 'msedge', undefined];
 let ctx = null, lastErr = null;
