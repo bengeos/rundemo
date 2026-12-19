@@ -14,7 +14,7 @@
  */
 (() => {
   if (window.DemoKit && window.DemoKit.version) return 'DemoKit ' + window.DemoKit.version + ' already loaded';
-  const VERSION = '1.5.2';
+  const VERSION = '1.6.0';
   const STOP = { stop: true }, JUMP = { jump: true };
   const cfg = { rate: 1, pitch: 1, voice: null, lang: 'en-US', pace: 'auto', accent: '#7c5cff', dim: 0.55,
     muted: false, cursor: true, stepGap: 500, typeDelay: 45, dry: false };
@@ -241,6 +241,11 @@
       if (r.top < 60 || r.bottom > innerHeight - 120) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(500); }
       if (s.focus !== false) focusOn(el, s.tip); else { focusOff(); }
     } else if (!s.keepFocus) focusOff();
+    if (cfg.dry && window.__demokitShot) { // a rehearsal's picture of this step, without DemoKit's own drawing
+      await sleep(300);
+      host.style.visibility = 'hidden';
+      try { await window.__demokitShot(i); } finally { host.style.visibility = ''; }
+    }
     if (review) await say(s.say, s.audio); // a replayed step is narrated again, but its action is not repeated
     else {
       const act = async () => { await doAction(s, el); acted.add(i); };
