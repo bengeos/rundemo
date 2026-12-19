@@ -147,10 +147,14 @@ try {
     $dest = Join-Path $dir $Skill
     if ((Test-Path -LiteralPath $dest) -and -not (Test-Ours $dest)) { Write-Warning "Skipped $dest (a different skill already uses that folder)"; continue }
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    # Keep the Playwright that was installed into the version being replaced.
+    $nm = Join-Path $dest 'scripts/node_modules'
+    $kept = "$dest.node_modules"
+    if (Test-Path -LiteralPath $nm) { Move-Item -LiteralPath $nm -Destination $kept }
     if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force }
     Copy-Item -LiteralPath $src -Destination $dest -Recurse -Force
-    $nm = Join-Path $dest 'scripts/node_modules'
     if (Test-Path -LiteralPath $nm) { Remove-Item -LiteralPath $nm -Recurse -Force }
+    if (Test-Path -LiteralPath $kept) { Move-Item -LiteralPath $kept -Destination $nm }
     $old = Join-Path $dir $OldSkill
     if (Test-Ours $old) { Remove-Item -LiteralPath $old -Recurse -Force }
     "  + $($targets[$dir]): $dest"

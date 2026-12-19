@@ -26,6 +26,11 @@ jobs:
           test -f "$H/.claude/skills/rundemo/SKILL.md"
           test -f "$H/.agents/skills/rundemo/SKILL.md"
           test -f "$H/.gemini/config/skills/rundemo/SKILL.md"
+          # Installing again keeps Playwright.
+          mkdir -p "$H/.claude/skills/rundemo/scripts/node_modules/playwright-core"
+          HOME="$H" ./install.sh -y
+          test -d "$H/.claude/skills/rundemo/scripts/node_modules/playwright-core"
+          test -f "$H/.claude/skills/rundemo/SKILL.md"
           HOME="$H" ./install.sh --uninstall
           test ! -e "$H/.claude/skills/rundemo"
       - name: install.ps1 (fake home)
@@ -37,5 +42,10 @@ jobs:
           ./install.ps1 -Yes
           if (-not (Test-Path "$H/.claude/skills/rundemo/SKILL.md")) { throw 'claude missing' }
           if (-not (Test-Path "$H/.agents/skills/rundemo/SKILL.md")) { throw 'agents missing' }
+          # Installing again keeps Playwright.
+          New-Item -ItemType Directory -Force "$H/.claude/skills/rundemo/scripts/node_modules/playwright-core" | Out-Null
+          ./install.ps1 -Yes
+          if (-not (Test-Path "$H/.claude/skills/rundemo/scripts/node_modules/playwright-core")) { throw 'playwright lost' }
+          if (-not (Test-Path "$H/.claude/skills/rundemo/SKILL.md")) { throw 'claude missing after installing again' }
           ./install.ps1 -Uninstall
           if (Test-Path "$H/.claude/skills/rundemo") { throw 'not removed' }

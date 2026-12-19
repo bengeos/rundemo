@@ -14,7 +14,7 @@
  */
 (() => {
   if (window.DemoKit && window.DemoKit.version) return 'DemoKit ' + window.DemoKit.version + ' already loaded';
-  const VERSION = '1.6.0';
+  const VERSION = '1.6.1';
   const STOP = { stop: true }, JUMP = { jump: true };
   const cfg = { rate: 1, pitch: 1, voice: null, lang: 'en-US', pace: 'auto', accent: '#7c5cff', dim: 0.55,
     muted: false, cursor: true, stepGap: 500, typeDelay: 45, dry: false };
