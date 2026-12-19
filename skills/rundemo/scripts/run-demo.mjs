@@ -127,15 +127,28 @@ async function saveShots() {
   await page.goto('about:blank');
   const small = await page.evaluate(list => Promise.all(list.map(async src => {
     const img = new Image(); img.src = src; await img.decode();
-    const c = document.createElement('canvas'); c.width = 64; c.height = 40;
-    const g = c.getContext('2d'); g.drawImage(img, 0, 0, 64, 40);
-    const d = g.getImageData(0, 0, 64, 40).data, grey = [];
+    const c = document.createElement('canvas'); c.width = 160; c.height = 100;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 160, 100);
+    const d = g.getImageData(0, 0, 160, 100).data, grey = [];
     for (let i = 0; i < d.length; i += 4) grey.push((d[i] + d[i + 1] + d[i + 2]) / 3);
     return grey;
   })), shots.map(s => 'data:image/jpeg;base64,' + s.jpg.toString('base64')));
-  const changed = (a, b) => a.filter((v, i) => Math.abs(v - b[i]) > 12).length / a.length;
+  // The shade most of the page has.
+  const background = a => { const n = new Array(32).fill(0); for (const v of a) n[v >> 3]++; return n.indexOf(Math.max(...n)) * 8 + 4; };
+  const backs = small.map(background);
+  // Different: close to half of what is on the two pages changed. Counted without the background, or a page with much
+  // empty space would always look the same.
+  const differs = (i, k) => {
+    let changed = 0, content = 0;
+    small[i].forEach((v, n) => {
+      const w = small[k][n], other = Math.abs(v - w) > 12;
+      if (other) changed++;
+      if (other || Math.abs(v - backs[i]) > 16 || Math.abs(w - backs[k]) > 16) content++;
+    });
+    return changed > small[i].length * 0.01 && changed / content > 0.45;
+  };
   let keep = [];
-  small.forEach((s, i) => { if (keep.every(k => changed(s, small[k]) > 0.08)) keep.push(i); });
+  small.forEach((_, i) => { if (keep.every(k => differs(i, k))) keep.push(i); });
   if (keep.length > 12) keep = Array.from({ length: 12 }, (_, n) => keep[Math.round(n * (keep.length - 1) / 11)]);
   const dir = join(dirname(planPath), basename(planPath).replace(/\.json$/i, '') + '.shots');
   mkdirSync(dir, { recursive: true });

@@ -186,6 +186,8 @@ for i in "${!TARGETS[@]}"; do
   mkdir -p "${TARGETS[$i]}"
   rm -rf "$dest.tmp-install"; cp -R "$SRC" "$dest.tmp-install"
   rm -rf "$dest.tmp-install/scripts/node_modules"
+  # Keep the Playwright that was installed into the version being replaced.
+  if [ -d "$dest/scripts/node_modules" ]; then mv "$dest/scripts/node_modules" "$dest.tmp-install/scripts/node_modules"; fi
   rm -rf "$dest"; mv "$dest.tmp-install" "$dest"
   if is_ours "${TARGETS[$i]}/$OLD_SKILL"; then rm -rf "${TARGETS[$i]}/$OLD_SKILL"; fi
   ok "${NAMES[$i]}: $dest"
