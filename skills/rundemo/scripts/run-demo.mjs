@@ -7,18 +7,19 @@
 //   node run-demo.mjs --scan <url>...       print each page's elements with ready-to-use selectors, then exit
 //
 // Options:
-//   --rehearse            runs every action with no narration or pauses, prints warnings, closes at the end
+//   --rehearse            runs every action with no narration or pauses, prints warnings, and saves up to 12
+//                         screenshots in <plan name>.shots/ next to the plan (--no-screenshots: none)
 //   --segment <n>         start at segment n (1-based)
 //   --wait-start          let the presenter click "Start demo" instead of clicking it automatically
-//   --close               close the browser when the demo ends (default: keep it open)
+//   --keep-open           keep the browser open when the demo ends, for questions (default: close it and exit)
 //   --browser <name>      chrome | msedge | chromium (default: first one found)
 //   --profile <dir>       browser profile folder (default: ~/.rundemo/profile; keeps sign-ins)
 //   --json                print status events as JSON lines (easier for agents to parse)
 //   --headless            no visible window (for automated tests only)
 //
 // Needs Playwright once:  npm install --prefix <this scripts folder> playwright-core
-import { readFileSync, readlinkSync, mkdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readdirSync, readFileSync, readlinkSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { home } from './home.mjs';
 
@@ -33,7 +34,7 @@ const log = (ev, msg, extra = {}) => console.log(json ? JSON.stringify({ ev, msg
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 if (flag('--help') || (!positional[0] && !flag('--open'))) {
-  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n").slice(1, 21).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n").slice(1, 22).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(positional[0] || flag('--open') ? 0 : 1);
 }
 
@@ -114,6 +115,35 @@ if (cloudVoice) {
 const startAt = Math.max(1, parseInt(opt('--segment', '1'), 10)) - 1;
 const allWarnings = [];
 
+// In a full rehearsal, DemoKit asks for a picture of each step. They are named after the step's number in the whole demo.
+const shots = [];
+let stepsBefore = 0;
+const takeShots = rehearse && startAt === 0 && !flag('--no-screenshots');
+if (takeShots) await page.exposeFunction('__demokitShot', async i => {
+  try { shots.push({ step: stepsBefore + Number(i) + 1, jpg: await page.screenshot({ type: 'jpeg', quality: 75, scale: 'css' }) }); } catch { /* the page went away */ }
+});
+async function saveShots() {
+  // Compared as small grey pictures: a step that looks like an earlier one adds nothing.
+  await page.goto('about:blank');
+  const small = await page.evaluate(list => Promise.all(list.map(async src => {
+    const img = new Image(); img.src = src; await img.decode();
+    const c = document.createElement('canvas'); c.width = 64; c.height = 40;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, 64, 40);
+    const d = g.getImageData(0, 0, 64, 40).data, grey = [];
+    for (let i = 0; i < d.length; i += 4) grey.push((d[i] + d[i + 1] + d[i + 2]) / 3);
+    return grey;
+  })), shots.map(s => 'data:image/jpeg;base64,' + s.jpg.toString('base64')));
+  const changed = (a, b) => a.filter((v, i) => Math.abs(v - b[i]) > 12).length / a.length;
+  let keep = [];
+  small.forEach((s, i) => { if (keep.every(k => changed(s, small[k]) > 0.08)) keep.push(i); });
+  if (keep.length > 12) keep = Array.from({ length: 12 }, (_, n) => keep[Math.round(n * (keep.length - 1) / 11)]);
+  const dir = join(dirname(planPath), basename(planPath).replace(/\.json$/i, '') + '.shots');
+  mkdirSync(dir, { recursive: true });
+  for (const f of readdirSync(dir)) if (/^\d+\.jpg$/.test(f)) rmSync(join(dir, f));
+  for (const k of keep) writeFileSync(join(dir, String(shots[k].step).padStart(3, '0') + '.jpg'), shots[k].jpg);
+  log('screenshots', `${keep.length} screenshots in ${dir}`);
+}
+
 async function settle() {
   await page.waitForLoadState('domcontentloaded').catch(() => {});
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
@@ -173,12 +203,14 @@ for (let si = startAt; si < segments.length && !closed && !presenterStopped; si+
     }
     await sleep(300);
   }
+  stepsBefore += (seg.steps || []).length;
   allWarnings.push(...lastWarnings.map(w => `segment ${si + 1}: ${w}`));
   await settle();
 }
 
+if (shots.length && !closed && !presenterStopped) await saveShots().catch(e => log('warning', `no screenshots: ${e.message}`));
 for (const w of allWarnings) log('warning', w);
 log('finished', presenterStopped ? 'Demo stopped.' : 'Demo finished.', { warnings: allWarnings.length });
-if (rehearse || flag('--close')) { await ctx.close(); process.exit(allWarnings.length ? 4 : 0); }
+if (rehearse || !flag('--keep-open')) { if (!closed) await ctx.close(); process.exit(allWarnings.length ? 4 : 0); }
 log('open', 'Browser stays open for Q&A. Close the window (or press Ctrl+C) to end.');
 while (!closed) await sleep(500);

@@ -56,7 +56,7 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
    - About 150 spoken words per minute at rate 1.
 5. **Review.** Before a live meeting, show the presenter the plan as a compact table (step, what's shown, narration) and let them edit it. Save it as `demo-plan-<app>.json` next to their project so it can be rerun. Once the demo has run well, offer once to store the plan in their RunDemo account with `rundemo push` (see "Sharing a demo"). If the file already has a `rundemo` field, say that the push will update the demo people already have the link to. Skip the review only if they say "just run it".
 6. **Rehearse.** It takes seconds, so always do it. A rehearsal runs every action for real but skips narration, pauses and cursor animation.
-   - Runner mode: `node scripts/run-demo.mjs plan.json --rehearse`. It prints `warning` lines for missing elements, and exits with code 4 if there are any.
+   - Runner mode: `node scripts/run-demo.mjs plan.json --rehearse`. It prints `warning` lines for missing elements, and exits with code 4 if there are any. It also saves up to 12 screenshots of the app in `<plan name>.shots/` next to the plan, for sharing (`--no-screenshots`: none).
    - Inject mode: `start(steps, {dry: true})` and check `status().warnings`.
    - Fix selectors, then reset the app's data.
 
@@ -65,7 +65,7 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
 For each segment:
 
 1. **Navigate** to the segment's URL if it has one. Otherwise stay on the current page. Wait for the page to settle.
-2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.5.2 loaded`. Injecting twice is harmless.
+2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.6.0 loaded`. Injecting twice is harmless.
 3. **Unlock audio.** Browsers block speech until the page gets a real click.
    - First segment: `DemoKit.ready("App name", "subtitle")` shows a title card with a **Start demo** button and returns its `clickX`/`clickY`. Click it with the browser tool's **real click**, by element or by those viewport coordinates, not with JavaScript. Or let the presenter click it as the opening moment.
    - After any later page load: check `DemoKit.status().audio`. If it is `locked`, call `DemoKit.unlock()` and real-click the small **Enable voice** button it returns.
@@ -84,7 +84,7 @@ node scripts/run-demo.mjs plan.json --json         # the live demo
 ```
 
 - Start it as a **background process** and read its output. Each line is a JSON event: `step`, `segment-end`, `warning`, `stopped`, `error`, `finished`.
-- The browser stays open after the demo for Q&A. Pass `--close` to close it at the end.
+- When the demo ends, the browser closes and the script exits. For a live meeting add `--keep-open`, so the app stays on screen for Q&A; then close that window afterwards, because only one demo browser can be open at a time.
 - Handoff steps (`action: "agent"`) are done by the runner with real input from the step's `do` field: `{"click": sel}`, `{"fill": [sel, text]}`, `{"press": key}`, `{"goto": url}` or `{"upload": [sel, file]}`.
 - Useful flags:
   - `--wait-start`: the presenter clicks Start demo themselves.
@@ -115,6 +115,7 @@ The `rundemo` command stores a plan in the user's RunDemo account so other peopl
 - Sign in once: `rundemo login <email>` emails a code; finish with `rundemo login <email> <code>` when the user gives it to you.
 - Store or update: `rundemo push plan.json` (add `--to a@x.com,b@y.com` to share it, `--public` for a link anyone can run). The first push writes a `rundemo` field into the plan file. Pushing that file again updates the same demo, so the link people already have shows the new version. `--new` stores it as a separate demo. Sharing, unsharing and public links can also be managed on the server's web page.
 - Share it with a recorded voice (version 0.6.0 or later): `rundemo push plan.json --voice elevenlabs`, or `elevenlabs:<voice id>`. It records the narration once, on the user's ElevenLabs account, and everyone who can open the demo hears it without a key. Later pushes record only the changed lines. `--voice built-in` removes the recording. If the key is missing, the user sets it by running `rundemo voice elevenlabs` in their own terminal; never ask for the key in the chat.
+- Show screenshots (version 0.7.0 or later): `push` also stores the pictures the runner's last rehearsal saved, as the demo's cover and its Screenshots section. Rehearse in runner mode after changing the plan, so they match it. Look at the pictures before pushing: they show the signed-in app, so tell the user about any personal or customer data in them, and delete the pictures the user does not want to share. `--no-screenshots` stores none and removes stored ones.
 - Get a plan to read or edit: `rundemo pull <id or link> [file]`. It saves the plan and plays nothing.
 - See what you have: `rundemo inbox`.
 - Run a shared demo: `RUNDEMO_RUNNER=<this skill's folder>/scripts/run-demo.mjs rundemo run <id or link>`, followed by any `run-demo.mjs` options.
