@@ -12,12 +12,12 @@ Works with Claude Code, OpenAI Codex, Google Antigravity, Cursor, Gemini CLI, Gi
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/bengeos/rundemo/main/install.sh | bash
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/bengeos/rundemo/main/install.ps1 | iex
 ```
 
 **2. Restart your agent.**
@@ -108,17 +108,17 @@ Good to know:
 | `-y` | `-Yes` | Don't ask for confirmation |
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash -s -- --agent claude,codex
+curl -fsSL https://raw.githubusercontent.com/bengeos/rundemo/main/install.sh | bash -s -- --agent claude,codex
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1))) -Agent claude,codex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/bengeos/rundemo/main/install.ps1))) -Agent claude,codex
 ```
 
 **Other ways to install**
 
-- Any agent, via the open skills CLI: `npx skills add bengeos/web-app-demo`
-- Claude desktop or web app: download `rundemo.skill` from the [latest release](https://github.com/bengeos/web-app-demo/releases/latest) and upload it in the Skills section of Claude's settings.
+- Any agent, via the open skills CLI: `npx skills add bengeos/rundemo`
+- Claude desktop or web app: download `rundemo.skill` from the [latest release](https://github.com/bengeos/rundemo/releases/latest) and upload it in the Skills section of Claude's settings.
 - Manually: copy `skills/rundemo/` into your agent's skills folder.
 
 **Where it gets installed**

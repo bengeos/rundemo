@@ -110,7 +110,7 @@ Rules:
 
 ## Sharing a demo (optional)
 
-`scripts/share.mjs` uploads a plan to a share server so other people can run the same demo themselves, and runs demos that others shared. It needs the server address: `--server <url>` or `WEB_APP_DEMO_SERVER`, remembered after sign-in.
+`scripts/share.mjs` uploads a plan to a share server so other people can run the same demo themselves, and runs demos that others shared. It needs the server address: `--server <url>` or `RUNDEMO_SERVER`, remembered after sign-in.
 
 - Sign in once: `node scripts/share.mjs login <email>` emails a code; finish with `node scripts/share.mjs login <email> --code <code>` when the user gives it to you.
 - Share: `node scripts/share.mjs send plan.json --to a@x.com,b@y.com` (add `--public` for a link anyone can run). Sharing, unsharing and public links can also be managed on the server's web page.

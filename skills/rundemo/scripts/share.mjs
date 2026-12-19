@@ -9,14 +9,14 @@
 //   node share.mjs logout
 //
 // Options:
-//   --server <url>   the share server (or set WEB_APP_DEMO_SERVER; remembered after login)
+//   --server <url>   the share server (or set RUNDEMO_SERVER; remembered after login)
 //   --yes            skip the confirmation question (only after the user has seen and agreed to what it shows)
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
+import { home } from './home.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -26,18 +26,17 @@ const opt = n => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : unde
 const [cmd, arg] = argv.filter((a, i) => !a.startsWith('--') && !valueFlags.includes(argv[i - 1]));
 const die = msg => { console.error(msg); process.exit(1); };
 
-const home = join(homedir(), '.web-app-demo');
-const cfgPath = join(home, 'share.json');
+const cfgPath = join(home, 'skill.json');
 let cfg = {};
 try { cfg = JSON.parse(readFileSync(cfgPath, 'utf8')); } catch {}
 const saveCfg = () => { mkdirSync(home, { recursive: true }); writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), { mode: 0o600 }); };
 const origin = u => { try { return new URL(u).origin; } catch { die(`Not a valid server address: ${u}`); } };
 
-let server = opt('--server') || process.env.WEB_APP_DEMO_SERVER || cfg.server;
+let server = opt('--server') || process.env.RUNDEMO_SERVER || process.env.WEB_APP_DEMO_SERVER || cfg.server;
 if (server) server = origin(server);
 
 async function call(method, path, body, base = server) {
-  if (!base) die('No share server set. Pass --server <url> or set WEB_APP_DEMO_SERVER.');
+  if (!base) die('No share server set. Pass --server <url> or set RUNDEMO_SERVER.');
   // The saved sign-in is only ever sent to the server it was issued by.
   const headers = cfg.token && base === cfg.server ? { Authorization: `Bearer ${cfg.token}` } : {};
   if (body) headers['Content-Type'] = 'application/json';

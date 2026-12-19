@@ -12,15 +12,15 @@
 //   --wait-start          let the presenter click "Start demo" instead of clicking it automatically
 //   --close               close the browser when the demo ends (default: keep it open)
 //   --browser <name>      chrome | msedge | chromium (default: first one found)
-//   --profile <dir>       browser profile folder (default: ~/.web-app-demo/profile; keeps sign-ins)
+//   --profile <dir>       browser profile folder (default: ~/.rundemo/profile; keeps sign-ins)
 //   --json                print status events as JSON lines (easier for agents to parse)
 //   --headless            no visible window (for automated tests only)
 //
 // Needs Playwright once:  npm install --prefix <this scripts folder> playwright-core
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { home } from './home.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -49,7 +49,7 @@ const planPath = flag('--scan') || flag('--open') ? null : resolve(positional[0]
 const plan = planPath && JSON.parse(readFileSync(planPath, 'utf8'));
 const cloudVoice = !!(plan && plan.options && plan.options.tts) && !flag('--rehearse');
 
-const profile = resolve(opt('--profile', join(homedir(), '.web-app-demo', 'profile')));
+const profile = resolve(opt('--profile', join(home, 'profile')));
 mkdirSync(profile, { recursive: true });
 const wanted = opt('--browser', null);
 const channels = wanted ? [wanted === 'chromium' ? undefined : wanted] : ['chrome', 'msedge', undefined];

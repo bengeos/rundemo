@@ -2,8 +2,8 @@
 # rundemo skill installer (macOS / Linux).
 # Detects installed coding agents and copies the skill into each agent's skills folder.
 #
-#   curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash -s -- --agent claude,codex
+#   curl -fsSL https://raw.githubusercontent.com/bengeos/rundemo/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/bengeos/rundemo/main/install.sh | bash -s -- --agent claude,codex
 #
 # Options:
 #   --agent a,b     install only for these agents (ids from --list)
@@ -16,7 +16,7 @@
 #   -y, --yes       don't ask for confirmation
 set -euo pipefail
 
-REPO="bengeos/web-app-demo"
+REPO="bengeos/rundemo"
 SKILL="rundemo"
 OLD_SKILL="web-app-demo" # its earlier name; installing or removing also clears that folder
 REF="main"
