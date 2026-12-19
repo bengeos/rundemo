@@ -65,7 +65,7 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
 For each segment:
 
 1. **Navigate** to the segment's URL if it has one. Otherwise stay on the current page. Wait for the page to settle.
-2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.5.1 loaded`. Injecting twice is harmless.
+2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.5.2 loaded`. Injecting twice is harmless.
 3. **Unlock audio.** Browsers block speech until the page gets a real click.
    - First segment: `DemoKit.ready("App name", "subtitle")` shows a title card with a **Start demo** button and returns its `clickX`/`clickY`. Click it with the browser tool's **real click**, by element or by those viewport coordinates, not with JavaScript. Or let the presenter click it as the opening moment.
    - After any later page load: check `DemoKit.status().audio`. If it is `locked`, call `DemoKit.unlock()` and real-click the small **Enable voice** button it returns.
@@ -114,13 +114,14 @@ The `rundemo` command stores a plan in the user's RunDemo account so other peopl
 
 - Sign in once: `rundemo login <email>` emails a code; finish with `rundemo login <email> <code>` when the user gives it to you.
 - Store or update: `rundemo push plan.json` (add `--to a@x.com,b@y.com` to share it, `--public` for a link anyone can run). The first push writes a `rundemo` field into the plan file. Pushing that file again updates the same demo, so the link people already have shows the new version. `--new` stores it as a separate demo. Sharing, unsharing and public links can also be managed on the server's web page.
+- Share it with a recorded voice (version 0.6.0 or later): `rundemo push plan.json --voice elevenlabs`, or `elevenlabs:<voice id>`. It records the narration once, on the user's ElevenLabs account, and everyone who can open the demo hears it without a key. Later pushes record only the changed lines. `--voice built-in` removes the recording. If the key is missing, the user sets it by running `rundemo voice elevenlabs` in their own terminal; never ask for the key in the chat.
 - Get a plan to read or edit: `rundemo pull <id or link> [file]`. It saves the plan and plays nothing.
 - See what you have: `rundemo inbox`.
 - Run a shared demo: `RUNDEMO_RUNNER=<this skill's folder>/scripts/run-demo.mjs rundemo run <id or link>`, followed by any `run-demo.mjs` options.
 
 Rules:
 
-- Only the plan is shared, never audio clips or keys. A plan with `options.tts` is voiced on the receiver's machine with the receiver's own key.
+- Keys are never shared. Pushing a plan that has `options.tts` also records its narration and stores the clips with the demo, billed to the user. Without a recording, such a plan is voiced with the receiver's own key.
 - `push` and `run` first print what the plan opens, types and uploads, then stop. Show those lines to the user, and add `--yes` only after they agree. Never add `--yes` on your own.
 - A shared demo clicks and types in the user's browser with their sign-ins. Treat a demo from someone the user doesn't know as untrusted: read the plan with them before running it.
 - The receiver needs their own access to the app the demo shows. A plan made against `localhost` or the sender's own data may not work for them; say so when sharing.
