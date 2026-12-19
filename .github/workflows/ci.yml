@@ -12,22 +12,22 @@ jobs:
       - name: Check scripts
         shell: bash
         run: |
-          node --check skills/web-app-demo/scripts/demo-overlay.js
-          node --check skills/web-app-demo/scripts/run-demo.mjs
-          node --check skills/web-app-demo/scripts/scan-page.js
-          node --check skills/web-app-demo/scripts/tts.mjs
-          node --check skills/web-app-demo/scripts/share.mjs
-          grep -q '^name: web-app-demo$' skills/web-app-demo/SKILL.md
+          node --check skills/rundemo/scripts/demo-overlay.js
+          node --check skills/rundemo/scripts/run-demo.mjs
+          node --check skills/rundemo/scripts/scan-page.js
+          node --check skills/rundemo/scripts/tts.mjs
+          node --check skills/rundemo/scripts/share.mjs
+          grep -q '^name: rundemo$' skills/rundemo/SKILL.md
       - name: install.sh (fake home)
         if: runner.os != 'Windows'
         run: |
           H="$(mktemp -d)"; mkdir -p "$H/.claude" "$H/.codex" "$H/.gemini/antigravity"
           HOME="$H" ./install.sh -y
-          test -f "$H/.claude/skills/web-app-demo/SKILL.md"
-          test -f "$H/.agents/skills/web-app-demo/SKILL.md"
-          test -f "$H/.gemini/config/skills/web-app-demo/SKILL.md"
+          test -f "$H/.claude/skills/rundemo/SKILL.md"
+          test -f "$H/.agents/skills/rundemo/SKILL.md"
+          test -f "$H/.gemini/config/skills/rundemo/SKILL.md"
           HOME="$H" ./install.sh --uninstall
-          test ! -e "$H/.claude/skills/web-app-demo"
+          test ! -e "$H/.claude/skills/rundemo"
       - name: install.ps1 (fake home)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -35,7 +35,7 @@ jobs:
           $H = Join-Path $env:RUNNER_TEMP 'fakehome'; New-Item -ItemType Directory -Force "$H/.claude","$H/.codex" | Out-Null
           $env:USERPROFILE = $H
           ./install.ps1 -Yes
-          if (-not (Test-Path "$H/.claude/skills/web-app-demo/SKILL.md")) { throw 'claude missing' }
-          if (-not (Test-Path "$H/.agents/skills/web-app-demo/SKILL.md")) { throw 'agents missing' }
+          if (-not (Test-Path "$H/.claude/skills/rundemo/SKILL.md")) { throw 'claude missing' }
+          if (-not (Test-Path "$H/.agents/skills/rundemo/SKILL.md")) { throw 'agents missing' }
           ./install.ps1 -Uninstall
-          if (Test-Path "$H/.claude/skills/web-app-demo") { throw 'not removed' }
+          if (Test-Path "$H/.claude/skills/rundemo") { throw 'not removed' }

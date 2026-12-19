@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Share demo plans through a web-app-demo share server, and run plans that others shared.
+// Share demo plans through a RunDemo share server, and run plans that others shared.
 // Only the plan is shared. Cloud voice clips are generated on each person's own machine with their own key.
 //
 //   node share.mjs login <email> [--code <code>]    sign in: emails a code, then asks for it (or pass it with --code)

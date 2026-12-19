@@ -1,4 +1,4 @@
-# web-app-demo skill installer (Windows PowerShell 5.1+ / PowerShell 7).
+# rundemo skill installer (Windows PowerShell 5.1+ / PowerShell 7).
 # Detects installed coding agents and copies the skill into each agent's skills folder.
 #
 #   irm https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.ps1 | iex
@@ -26,7 +26,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Repo = 'bengeos/web-app-demo'
-$Skill = 'web-app-demo'
+$Skill = 'rundemo'
+$OldSkill = 'web-app-demo' # its earlier name; installing or removing also clears that folder
 $HomeDir = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:HOME) { $env:HOME } else { [Environment]::GetFolderPath('UserProfile') }
 $Local = $env:LOCALAPPDATA
 
@@ -60,7 +61,7 @@ function Test-Detected($a) {
 }
 function Test-Ours([string]$dir) {
   $f = Join-Path $dir 'SKILL.md'
-  return (Test-Path -LiteralPath $f) -and (Select-String -LiteralPath $f -Pattern "^name: $Skill\s*$" -Quiet)
+  return (Test-Path -LiteralPath $f) -and (Select-String -LiteralPath $f -Pattern "^name: ($Skill|$OldSkill)\s*$" -Quiet)
 }
 
 if ($List) {
@@ -104,10 +105,11 @@ if ($Uninstall) {
   "Removing ${Skill}:"
   $n = 0
   foreach ($dir in $targets.Keys) {
-    $dest = Join-Path $dir $Skill
-    if (Test-Ours $dest) {
-      if ($DryRun) { "  - would remove $dest" } else { Remove-Item -LiteralPath $dest -Recurse -Force; "  + removed $dest" }
-      $n++
+    foreach ($dest in (Join-Path $dir $Skill), (Join-Path $dir $OldSkill)) {
+      if (Test-Ours $dest) {
+        if ($DryRun) { "  - would remove $dest" } else { Remove-Item -LiteralPath $dest -Recurse -Force; "  + removed $dest" }
+        $n++
+      }
     }
   }
   if (-not $n) { '  Nothing to remove.' }
@@ -149,12 +151,14 @@ try {
     Copy-Item -LiteralPath $src -Destination $dest -Recurse -Force
     $nm = Join-Path $dest 'scripts/node_modules'
     if (Test-Path -LiteralPath $nm) { Remove-Item -LiteralPath $nm -Recurse -Force }
+    $old = Join-Path $dir $OldSkill
+    if (Test-Ours $old) { Remove-Item -LiteralPath $old -Recurse -Force }
     "  + $($targets[$dir]): $dest"
   }
   ''
   'Done. Restart your agent(s) so they load the skill, then ask e.g.:'
   '  "Demo https://my-app.example.com to new users, 3 minutes, with voice."'
-  'Using the Claude desktop or web app? Download web-app-demo.skill from'
+  'Using the Claude desktop or web app? Download rundemo.skill from'
   "  https://github.com/$Repo/releases/latest and upload it in Claude's Skills settings."
 } finally {
   if ($tmp -and (Test-Path $tmp)) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }

@@ -1,4 +1,4 @@
-# web-app-demo
+# RunDemo
 
 A skill that lets your AI coding agent **present your web app like a person would**. It speaks the narration, spotlights one element at a time, shows tooltips and captions, and moves a visible cursor that clicks and types through your flows. You steer with the keyboard or a presentation clicker.
 
@@ -118,24 +118,24 @@ curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.s
 **Other ways to install**
 
 - Any agent, via the open skills CLI: `npx skills add bengeos/web-app-demo`
-- Claude desktop or web app: download `web-app-demo.skill` from the [latest release](https://github.com/bengeos/web-app-demo/releases/latest) and upload it in the Skills section of Claude's settings.
-- Manually: copy `skills/web-app-demo/` into your agent's skills folder.
+- Claude desktop or web app: download `rundemo.skill` from the [latest release](https://github.com/bengeos/web-app-demo/releases/latest) and upload it in the Skills section of Claude's settings.
+- Manually: copy `skills/rundemo/` into your agent's skills folder.
 
 **Where it gets installed**
 
 | Agent | Installed to |
 |---|---|
-| Claude Code | `~/.claude/skills/web-app-demo` |
-| OpenAI Codex | `~/.agents/skills/web-app-demo` (and `~/.codex/skills` if that folder exists) |
-| Google Antigravity | `~/.gemini/config/skills/web-app-demo`, plus the older `~/.gemini/antigravity` folders when present |
-| Gemini CLI, Cursor, GitHub Copilot, Windsurf, OpenCode, Amp, Goose, Qwen Code, Cline | `~/.agents/skills/web-app-demo` |
+| Claude Code | `~/.claude/skills/rundemo` |
+| OpenAI Codex | `~/.agents/skills/rundemo` (and `~/.codex/skills` if that folder exists) |
+| Google Antigravity | `~/.gemini/config/skills/rundemo`, plus the older `~/.gemini/antigravity` folders when present |
+| Gemini CLI, Cursor, GitHub Copilot, Windsurf, OpenCode, Amp, Goose, Qwen Code, Cline | `~/.agents/skills/rundemo` |
 | Kiro, Continue, Trae | `~/.kiro/skills`, `~/.continue/skills`, `~/.trae/skills` |
 
 </details>
 
 ## Contributing
 
-Issues and pull requests are welcome. The agent's instructions are in `skills/web-app-demo/SKILL.md`, and the plan format is in `skills/web-app-demo/references/steps.md`.
+Issues and pull requests are welcome. The agent's instructions are in `skills/rundemo/SKILL.md`, and the plan format is in `skills/rundemo/references/steps.md`.
 
 ## License
 

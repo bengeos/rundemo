@@ -28,7 +28,7 @@ async function call(url, init) {
 let azureVoices = null; // one lookup per run, shared by every clip
 async function azure(text, { voice, lang }) {
   const host = `https://${env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices`;
-  const auth = { 'Ocp-Apim-Subscription-Key': env.AZURE_SPEECH_KEY, 'User-Agent': 'web-app-demo' };
+  const auth = { 'Ocp-Apim-Subscription-Key': env.AZURE_SPEECH_KEY, 'User-Agent': 'rundemo' };
   if (!voice) {
     azureVoices ??= call(`${host}/voices/list`, { headers: auth }).then(r => r.json());
     const match = (await azureVoices).find(v => v.Locale === lang);

@@ -9,11 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build web-app-demo.skill
-        run: cd skills && zip -r ../web-app-demo.skill web-app-demo -x '*/node_modules/*'
+      - name: Build rundemo.skill
+        run: cd skills && zip -r ../rundemo.skill rundemo -x '*/node_modules/*'
       - name: Publish release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            && gh release upload "$GITHUB_REF_NAME" web-app-demo.skill --clobber \
-            || gh release create "$GITHUB_REF_NAME" web-app-demo.skill --title "$GITHUB_REF_NAME" --generate-notes
+            && gh release upload "$GITHUB_REF_NAME" rundemo.skill --clobber \
+            || gh release create "$GITHUB_REF_NAME" rundemo.skill --title "$GITHUB_REF_NAME" --generate-notes

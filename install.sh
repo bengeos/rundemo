@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# web-app-demo skill installer (macOS / Linux).
+# rundemo skill installer (macOS / Linux).
 # Detects installed coding agents and copies the skill into each agent's skills folder.
 #
 #   curl -fsSL https://raw.githubusercontent.com/bengeos/web-app-demo/main/install.sh | bash
@@ -17,7 +17,8 @@
 set -euo pipefail
 
 REPO="bengeos/web-app-demo"
-SKILL="web-app-demo"
+SKILL="rundemo"
+OLD_SKILL="web-app-demo" # its earlier name; installing or removing also clears that folder
 REF="main"
 AGENTS_ARG=""; ALL=0; PROJECT=""; UNINSTALL=0; DRY=0; LIST=0; YES=0
 
@@ -133,18 +134,19 @@ for row in "${SELECTED[@]}"; do
   fi
 done
 
-is_ours() { [ -f "$1/SKILL.md" ] && grep -q "^name: $SKILL\$" "$1/SKILL.md"; }
+is_ours() { [ -f "$1/SKILL.md" ] && grep -Eq "^name: ($SKILL|$OLD_SKILL)\$" "$1/SKILL.md"; }
 
 # ---- uninstall ----
 if [ "$UNINSTALL" = 1 ]; then
   say "Removing $SKILL:"
   n=0
   for i in "${!TARGETS[@]}"; do
-    dest="${TARGETS[$i]}/$SKILL"
-    if is_ours "$dest"; then
-      if [ "$DRY" = 1 ]; then info "would remove $dest"; else rm -rf "$dest"; ok "removed $dest"; fi
-      n=$((n+1))
-    fi
+    for dest in "${TARGETS[$i]}/$SKILL" "${TARGETS[$i]}/$OLD_SKILL"; do
+      if is_ours "$dest"; then
+        if [ "$DRY" = 1 ]; then info "would remove $dest"; else rm -rf "$dest"; ok "removed $dest"; fi
+        n=$((n+1))
+      fi
+    done
   done
   [ "$n" -gt 0 ] || say "  Nothing to remove."
   exit 0
@@ -185,11 +187,12 @@ for i in "${!TARGETS[@]}"; do
   rm -rf "$dest.tmp-install"; cp -R "$SRC" "$dest.tmp-install"
   rm -rf "$dest.tmp-install/scripts/node_modules"
   rm -rf "$dest"; mv "$dest.tmp-install" "$dest"
+  if is_ours "${TARGETS[$i]}/$OLD_SKILL"; then rm -rf "${TARGETS[$i]}/$OLD_SKILL"; fi
   ok "${NAMES[$i]}: $dest"
 done
 
 say ""
 say "Done. Restart your agent(s) so they load the skill, then ask e.g.:"
 say "  \"Demo https://my-app.example.com to new users, 3 minutes, with voice.\""
-say "Using the Claude desktop or web app? Download web-app-demo.skill from"
+say "Using the Claude desktop or web app? Download rundemo.skill from"
 say "  https://github.com/$REPO/releases/latest and upload it in Claude's Skills settings."

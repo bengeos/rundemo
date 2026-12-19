@@ -1,9 +1,9 @@
 ---
-name: web-app-demo
+name: rundemo
 description: Run a narrated live demo of a web app in the browser with spoken narration, spotlight focus, tooltips, captions and an animated cursor that clicks and types. Use to demo, walk through or present a web app, including live in a screen-shared meeting.
 ---
 
-# Web App Demo
+# RunDemo
 
 Present a web application like a human presenter. The agent:
 
