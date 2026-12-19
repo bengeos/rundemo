@@ -104,7 +104,7 @@ Good to know:
 | `--project [dir]` | `-Project [dir]` | Install into a project instead of your home folder |
 | `--dry-run` | `-DryRun` | Show what would happen without changing anything |
 | `--uninstall` | `-Uninstall` | Remove the skill everywhere |
-| `--ref v1.3.0` | `-Ref v1.3.0` | Install a specific version |
+| `--ref v1.4.0` | `-Ref v1.3.0` | Install a specific version |
 | `-y` | `-Yes` | Don't ask for confirmation |
 
 ```bash

@@ -16,6 +16,7 @@ jobs:
           node --check skills/web-app-demo/scripts/run-demo.mjs
           node --check skills/web-app-demo/scripts/scan-page.js
           node --check skills/web-app-demo/scripts/tts.mjs
+          node --check skills/web-app-demo/scripts/share.mjs
           grep -q '^name: web-app-demo$' skills/web-app-demo/SKILL.md
       - name: install.sh (fake home)
         if: runner.os != 'Windows'

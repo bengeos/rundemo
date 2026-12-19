@@ -65,7 +65,7 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
 For each segment:
 
 1. **Navigate** to the segment's URL if it has one. Otherwise stay on the current page. Wait for the page to settle.
-2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.3.0 loaded`. Injecting twice is harmless.
+2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.4.0 loaded`. Injecting twice is harmless.
 3. **Unlock audio.** Browsers block speech until the page gets a real click.
    - First segment: `DemoKit.ready("App name", "subtitle")` shows a title card with a **Start demo** button and returns its `clickX`/`clickY`. Click it with the browser tool's **real click**, by element or by those viewport coordinates, not with JavaScript. Or let the presenter click it as the opening moment.
    - After any later page load: check `DemoKit.status().audio`. If it is `locked`, call `DemoKit.unlock()` and real-click the small **Enable voice** button it returns.
@@ -107,6 +107,22 @@ Rules:
 - If a key is missing or a clip fails, that line falls back to the built-in voice and the runner says so. Read its `audio` lines.
 - Inject mode can't load the clips, so it always uses the built-in voice. Use runner mode for a cloud voice.
 - For Amharic: Azure has `am-ET-MekdesNeural` and `am-ET-AmehaNeural`; ElevenLabs needs the default `eleven_v4` model.
+
+## Sharing a demo (optional)
+
+`scripts/share.mjs` uploads a plan to a share server so other people can run the same demo themselves, and runs demos that others shared. It needs the server address: `--server <url>` or `WEB_APP_DEMO_SERVER`, remembered after sign-in.
+
+- Sign in once: `node scripts/share.mjs login <email>` emails a code; finish with `node scripts/share.mjs login <email> --code <code>` when the user gives it to you.
+- Share: `node scripts/share.mjs send plan.json --to a@x.com,b@y.com` (add `--public` for a link anyone can run). Sharing, unsharing and public links can also be managed on the server's web page.
+- See what you have: `node scripts/share.mjs inbox`.
+- Run a shared demo: `node scripts/share.mjs run <id or link>`, followed by any `run-demo.mjs` options.
+
+Rules:
+
+- Only the plan is shared, never audio clips or keys. A plan with `options.tts` is voiced on the receiver's machine with the receiver's own key.
+- `send` and `run` first print what the plan opens, types and uploads, then stop. Show those lines to the user, and add `--yes` only after they agree. Never add `--yes` on your own.
+- A shared demo clicks and types in the user's browser with their sign-ins. Treat a demo from someone the user doesn't know as untrusted: read the plan with them before running it.
+- The receiver needs their own access to the app the demo shows. A plan made against `localhost` or the sender's own data may not work for them; say so when sharing.
 
 ## When a step should be `action: "agent"`
 
