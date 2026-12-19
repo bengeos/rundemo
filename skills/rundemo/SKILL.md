@@ -110,7 +110,7 @@ Rules:
 
 ## Sharing a demo (optional)
 
-The `rundemo` command stores a plan in the user's RunDemo account so other people can run the same demo themselves, and gets demos that others shared. Use `rundemo` when it is on the PATH; otherwise write `npx -y rundemo-cli` in its place. The server is `https://rundemo.io` unless `RUNDEMO_SERVER` names another.
+The `rundemo` command stores a plan in the user's RunDemo account so other people can run the same demo themselves, and gets demos that others shared. It must be version 0.3.0 or later: older versions have no `push` or `pull`, and their `run` plays a demo without asking. Check with `rundemo version`, and run `rundemo update` if it is older. When `rundemo` is not on the PATH, write `npx -y rundemo-cli@latest` in its place. The server is `https://rundemo.io` unless `RUNDEMO_SERVER` names another.
 
 - Sign in once: `rundemo login <email>` emails a code; finish with `rundemo login <email> <code>` when the user gives it to you.
 - Store or update: `rundemo push plan.json` (add `--to a@x.com,b@y.com` to share it, `--public` for a link anyone can run). The first push writes a `rundemo` field into the plan file. Pushing that file again updates the same demo, so the link people already have shows the new version. `--new` stores it as a separate demo. Sharing, unsharing and public links can also be managed on the server's web page.
