@@ -16,7 +16,6 @@ jobs:
           node --check skills/rundemo/scripts/run-demo.mjs
           node --check skills/rundemo/scripts/scan-page.js
           node --check skills/rundemo/scripts/tts.mjs
-          node --check skills/rundemo/scripts/share.mjs
           node --check skills/rundemo/scripts/home.mjs
           grep -q '^name: rundemo$' skills/rundemo/SKILL.md
       - name: install.sh (fake home)
