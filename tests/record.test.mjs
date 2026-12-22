@@ -43,14 +43,15 @@ test('two sections become one video, without the time between them', async () =>
   assert.ok(Math.abs(real - 4) < 0.4, `${real} seconds`);
   assert.ok(Math.abs(real - seconds) < 0.2);
   const heard = sounds(out);
-  assert.equal(heard.length, 2);
+  assert.equal(heard.length, 2, `heard ${JSON.stringify(heard)}, reported ${clips}, ${real} seconds`);
   heard.forEach(([start], i) => assert.ok(Math.abs(start - clips[i]) < 0.3, `sound at ${start}, reported ${clips[i]}`));
   assert.deepEqual(readdirSync(tmpdir()), []);
 });
 
 test('a faster rate shortens the speech', async () => {
-  const { out } = await record(1.5);
-  for (const [start, end] of sounds(out)) assert.ok(Math.abs(end - start - 0.67) < 0.15, `${end - start} seconds`);
+  const { out, clips } = await record(1.5), heard = sounds(out);
+  assert.equal(heard.length, 2, `heard ${JSON.stringify(heard)}, reported ${clips}`);
+  for (const [start, end] of heard) assert.ok(Math.abs(end - start - 0.67) < 0.15, `${end - start} seconds`);
 });
 
 test('speech stops where its section ends', async () => {
