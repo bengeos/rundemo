@@ -52,3 +52,13 @@ test('a faster rate shortens the speech', async () => {
   const { out } = await record(1.5);
   for (const [start, end] of sounds(out)) assert.ok(Math.abs(end - start - 0.67) < 0.15, `${end - start} seconds`);
 });
+
+test('speech stops where its section ends', async () => {
+  const recorder = await createRecorder(page), out = join(dir, 'cut.mp4');
+  await recorder.begin(); await sleep(500); recorder.clip(tone, Date.now()); await sleep(500); await recorder.end();
+  await recorder.begin(); await sleep(1500); await recorder.end();
+  await recorder.save(out, 1);
+  const heard = sounds(out);
+  assert.equal(heard.length, 1);
+  assert.ok(Math.abs(heard[0][1] - 1) < 0.2, `speech ended at ${heard[0][1]}`);
+});

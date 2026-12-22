@@ -50,7 +50,7 @@ export async function createRecorder(page) {
             list.push(`file '${f.file}'`, `duration ${Math.max(0, to - from).toFixed(6)}`);
             last = f.file;
           });
-          for (const c of clips) if (c.at >= s.start && c.at <= s.end) starts.push({ ...c, start: seconds + c.at - s.start });
+          for (const c of clips) if (c.at >= s.start && c.at <= s.end) starts.push({ ...c, start: seconds + c.at - s.start, left: s.end - c.at });
           seconds += s.end - s.start;
         }
         if (!last) throw new Error('the browser sent no pictures');
@@ -61,7 +61,8 @@ export async function createRecorder(page) {
           const name = `c${i}${extname(c.file)}`;
           copyFileSync(c.file, join(dir, name));
           args.push('-i', name);
-          filters.push(`[${i + 1}:a]atempo=${rate},aresample=48000,adelay=${Math.round(c.start * 1000)}:all=1[a${i}]`);
+          // A page change cuts the speech off, so it must not run on into the next section.
+          filters.push(`[${i + 1}:a]atempo=${rate},atrim=end=${c.left.toFixed(3)},aresample=48000,adelay=${Math.round(c.start * 1000)}:all=1[a${i}]`);
         });
         filters.push(`[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease:out_range=tv,pad=1920:1080:-1:-1,format=yuv420p[v]`);
         if (starts.length) filters.push(starts.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${starts.length}:normalize=0,apad[a]`);

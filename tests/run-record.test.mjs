@@ -74,6 +74,27 @@ describe('--record', { concurrency: 3 }, () => {
     assert.ok(existsSync(demo.video));
   });
 
+  test('an action that fails is a warning', async () => {
+    const demo = setUp({ segments: [{ url: site, steps: [{ target: '#name', action: 'agent', do: { upload: ['#name', 'nothing.txt'] } }] }] });
+    const { code, out } = await run(demo);
+    assert.equal(code, 4, out);
+    assert.match(out, /handoff failed on step 1/);
+  });
+
+  test('steps lost to a page change are a warning', async () => {
+    const demo = setUp({ segments: [{ url: site, steps: [{ target: '#next', action: 'click' }, { target: '#add' }, { target: '#name' }] }] });
+    const { code, out } = await run(demo);
+    assert.equal(code, 4, out);
+    assert.match(out, /steps 2 to 3 were not shown/);
+  });
+
+  test('a page that crashes saves no video', async () => {
+    const demo = setUp({ segments: [{ url: site, steps: [{ action: 'agent', do: { goto: 'chrome://crash' } }, { target: '#add' }] }] });
+    const { code, out } = await run(demo);
+    assert.equal(code, 1, out);
+    assert.ok(!existsSync(demo.video));
+  });
+
   test('a demo that fails leaves an earlier video alone', async () => {
     const demo = setUp({ segments: [{ url: site, steps: [{ target: '#nope', timeout: 300, required: true }] }, { url: site + 'two', steps: [] }] });
     writeFileSync(demo.video, 'old');

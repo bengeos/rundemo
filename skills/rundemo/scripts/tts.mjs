@@ -93,7 +93,8 @@ export async function computerSpeak(text, { name, lang }, outFile) {
       const speak = voice => exec('espeak-ng', ['-v', voice, '-w', part, '-f', input]);
       await speak(lang.toLowerCase()).catch(e => { if (e.code === 'ENOENT') throw new Error('espeak-ng is not installed'); return speak(lang.toLowerCase().split('-')[0]); });
     }
-    if (statSync(part).size < 100) throw new Error(`no speech was made for ${lang}`);
+    // Under about 0.2 seconds: the voice can't read this text, such as Amharic with an English voice.
+    if (statSync(part).size < 10000) throw new Error(`the ${lang} voice can't read "${text.slice(0, 40)}"`);
     renameSync(part, outFile);
   } finally { rmSync(input, { force: true }); rmSync(part, { force: true }); }
 }

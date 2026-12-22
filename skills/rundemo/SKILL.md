@@ -101,7 +101,7 @@ node scripts/run-demo.mjs plan.json --json         # the live demo
 2. Rehearse, reset the app's data, then record. Recording clicks and types for real, like a live demo.
 3. Close any other demo window first. Sign-ins from the demo profile carry over.
 4. Start it as a background process. It takes about as long as the demo itself, plus time to make the video. Wait for the `recorded` event, which has the file and its length.
-5. Exit codes: 0, saved; 4, saved, but with warnings about missing elements, so fix those and record again; 1, the demo failed and no video was saved (an earlier one is left as it was).
+5. Exit codes: 0, saved; 4, saved, but something is missing from it (an element, a failed action, or steps lost to a page change), so read the `warning` lines, fix the plan and record again; 1, the demo failed and no video was saved (an earlier one is left as it was).
 6. Before the user shares it, tell them to check it for personal or customer data.
 
 The voice is the plan's cloud voice if it has one. Otherwise it's the computer's own voice: on Linux that needs `espeak-ng` and sounds robotic. If there's no voice for the language, the video has captions only; read the `audio` lines and tell the user. Suggest a cloud voice for videos meant for customers. `manual` pace is played as `auto`. Pop-up windows and new tabs aren't recorded.

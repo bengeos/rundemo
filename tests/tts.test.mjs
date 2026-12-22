@@ -37,6 +37,13 @@ test('a language with no voice gets captions only, and says so', async () => {
   assert.match(said.join('\n'), /captions only/);
 });
 
+test('text the voice cannot read gets captions only, and says so', { skip: process.platform === 'linux' && 'espeak-ng names the letters instead' }, async () => {
+  const said = [], text = 'ሰላም እንዴት ናችሁ';
+  const clip = await ensureAudio(planWith(text), join(temp(), 'p.json'), m => said.push(m), { name });
+  assert.equal(clip(text), null);
+  assert.match(said.join('\n'), /captions only/);
+});
+
 test('a live demo makes no computer voice clips', async () => {
   const planPath = join(temp(), 'p.json');
   const clip = await ensureAudio(planWith('Hello.'), planPath, () => {});

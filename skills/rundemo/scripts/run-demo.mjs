@@ -202,6 +202,7 @@ if (record) {
   recorder = await (await import('./record.mjs')).createRecorder(page);
   process.on('exit', () => recorder.discard());
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
+  page.on('crash', () => { failed = true; });
   await page.exposeFunction('__demokitClip', (i, at) => { const file = clipFiles.get(current[i]); if (file) recorder.clip(file, at); });
 }
 
@@ -238,7 +239,10 @@ for (let si = startAt; si < segments.length && !closed && !presenterStopped && !
     }
     if (st.state === 'handoff') {
       const step = seg.steps[st.index];
-      try { await handoff(step); } catch (e) { log('warning', `handoff failed on step ${st.index + 1}: ${e.message}`); }
+      try { await handoff(step); } catch (e) {
+        if (record) allWarnings.push(`segment ${si + 1}: handoff failed on step ${st.index + 1}: ${e.message}`);
+        else log('warning', `handoff failed on step ${st.index + 1}: ${e.message}`);
+      }
       const r = await evalSafe(() => window.DemoKit && window.DemoKit.resume());
       if (!r || r.__error) { log('segment-end', `segment ${si + 1} continued on a new page`); break; }
     }
@@ -249,7 +253,12 @@ for (let si = startAt; si < segments.length && !closed && !presenterStopped && !
     }
     await sleep(300);
   }
-  if (record) await recorder.end();
+  if (record) {
+    await recorder.end();
+    // Nobody is watching a recording, so say when a page change ended the segment early.
+    const shown = lastIndex + 1, all = (seg.steps || []).length;
+    if (shown < all && !failed && !closed) allWarnings.push(`segment ${si + 1}: the page changed during step ${shown}, so steps ${shown + 1} to ${all} were not shown`);
+  }
   stepsBefore += (seg.steps || []).length;
   allWarnings.push(...lastWarnings.map(w => `segment ${si + 1}: ${w}`));
   await settle();
