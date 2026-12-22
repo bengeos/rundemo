@@ -1,6 +1,6 @@
 ---
 name: rundemo
-description: Run a narrated live demo of a web app in the browser with spoken narration, spotlight focus, tooltips, captions and an animated cursor that clicks and types. Use to demo, walk through or present a web app, including live in a screen-shared meeting.
+description: Run a narrated live demo of a web app in the browser with spoken narration, spotlight focus, tooltips, captions and an animated cursor that clicks and types. Use to demo, walk through or present a web app, including live in a screen-shared meeting, or to record a narrated demo video (MP4).
 ---
 
 # RunDemo
@@ -65,7 +65,7 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
 For each segment:
 
 1. **Navigate** to the segment's URL if it has one. Otherwise stay on the current page. Wait for the page to settle.
-2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.6.1 loaded`. Injecting twice is harmless.
+2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.7.0 loaded`. Injecting twice is harmless.
 3. **Unlock audio.** Browsers block speech until the page gets a real click.
    - First segment: `DemoKit.ready("App name", "subtitle")` shows a title card with a **Start demo** button and returns its `clickX`/`clickY`. Click it with the browser tool's **real click**, by element or by those viewport coordinates, not with JavaScript. Or let the presenter click it as the opening moment.
    - After any later page load: check `DemoKit.status().audio`. If it is `locked`, call `DemoKit.unlock()` and real-click the small **Enable voice** button it returns.
@@ -92,6 +92,19 @@ node scripts/run-demo.mjs plan.json --json         # the live demo
   - `--browser msedge`: use Edge instead of Chrome.
   - `--profile DIR`: use a different browser profile folder.
 - If Playwright is missing, the script prints the one install command it needs. Run it, then retry.
+
+## Record a video (runner mode)
+
+`node scripts/run-demo.mjs plan.json --record --json` plays the plan in the background, with no window and no sound, and saves `<plan name>.mp4` next to the plan: 1920×1080, with the narration, captions and cursor. Use it when the user asks for a video or a recording. It works even if this agent would run a live demo in inject mode.
+
+1. It needs `ffmpeg` once: `brew install ffmpeg` (macOS), `winget install ffmpeg` (Windows) or `sudo apt install ffmpeg` (Ubuntu, Debian). If it's missing, the script prints the command and exits with code 2. Ask before installing it.
+2. Rehearse, reset the app's data, then record. Recording clicks and types for real, like a live demo.
+3. Close any other demo window first. Sign-ins from the demo profile carry over.
+4. Start it as a background process. It takes about as long as the demo itself, plus time to make the video. Wait for the `recorded` event, which has the file and its length.
+5. Exit codes: 0, saved; 4, saved, but something is missing from it (an element, a failed action, or steps lost to a page change), so read the `warning` lines, fix the plan and record again; 1, the demo failed and no video was saved (an earlier one is left as it was).
+6. Before the user shares it, tell them to check it for personal or customer data.
+
+The voice is the plan's cloud voice if it has one. Otherwise it's the computer's own voice: on Linux that needs `espeak-ng` and sounds robotic. If there's no voice for the language, the video has captions only; read the `audio` lines and tell the user. Suggest a cloud voice for videos meant for customers. `manual` pace is played as `auto`. Pop-up windows and new tabs aren't recorded.
 
 ## Cloud voice (optional, runner mode)
 
