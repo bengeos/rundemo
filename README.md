@@ -59,6 +59,16 @@ Ask for a "presenter-paced" demo if you want it to wait for you between steps, f
 - Mute your microphone while the voice speaks.
 - Use a test account with sample data.
 
+## Record a video
+
+Ask for a video instead of a live demo:
+
+> Record a 2-minute demo video of https://staging.my-app.com showing how to create a project.
+
+You get an MP4 with the narration, captions and cursor. It's recorded in the background, so no window opens and nothing plays aloud. It takes about as long as the demo itself.
+
+You need [ffmpeg](https://ffmpeg.org) once: `brew install ffmpeg` (macOS), `winget install ffmpeg` (Windows) or `sudo apt install ffmpeg` (Ubuntu, Debian). On Linux, also install `espeak-ng` for the built-in voice. For videos you'll show customers, a cloud voice (below) sounds better.
+
 ## Voice and languages
 
 Ask for any language ("…in French", "…in Amharic") and the narration, captions and cards are written in it.

@@ -55,6 +55,8 @@ A plan is a list of segments, one per page load. A segment with a `url` opens th
 
 `pace` (`auto` / `manual`) · `rate` (0.5–2) · `pitch` · `lang` (e.g. `en-US`, `en-GB`, `am-ET`) · `voice` (name or part of a name) · `muted` · `accent` (highlight color) · `dim` (0–1 darkness) · `cursor` (show the animated cursor) · `stepGap` · `typeDelay` (ms per character) · `tts` (runner mode: `{"provider": "azure" | "elevenlabs", "voice": …, "model": …}` narrates with a pre-generated cloud voice; see SKILL.md)
 
+In a video (`--record`), `voice` and `lang` choose among the voices installed on the computer, `rate` speeds up the speech as usual, `pitch` has no effect, and `pace` is always `auto`.
+
 ## Writing good narration
 
 - One idea per step. Name the benefit before the button.

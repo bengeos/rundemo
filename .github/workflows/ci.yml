@@ -16,6 +16,7 @@ jobs:
           node --check skills/rundemo/scripts/run-demo.mjs
           node --check skills/rundemo/scripts/scan-page.js
           node --check skills/rundemo/scripts/tts.mjs
+          node --check skills/rundemo/scripts/record.mjs
           node --check skills/rundemo/scripts/home.mjs
           grep -q '^name: rundemo$' skills/rundemo/SKILL.md
       - name: install.sh (fake home)
@@ -49,3 +50,25 @@ jobs:
           if (-not (Test-Path "$H/.claude/skills/rundemo/SKILL.md")) { throw 'claude missing after installing again' }
           ./install.ps1 -Uninstall
           if (Test-Path "$H/.claude/skills/rundemo") { throw 'not removed' }
+  record:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, macos-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Install ffmpeg and a voice
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng ;;
+            macOS) brew install ffmpeg ;;
+            Windows) choco install ffmpeg -y --no-progress ;;
+          esac
+      - run: npm install --no-save --no-package-lock --prefix skills/rundemo/scripts playwright-core
+      - name: Record a demo
+        shell: bash
+        run: node --test --test-concurrency=1 tests/*.test.mjs
