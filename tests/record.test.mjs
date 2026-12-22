@@ -1,0 +1,54 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from '../skills/rundemo/scripts/node_modules/playwright-core/index.mjs';
+import { createRecorder } from '../skills/rundemo/scripts/record.mjs';
+import { probe, sounds } from './media.mjs';
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const dir = mkdtempSync(join(tmpdir(), 'rundemo-test-'));
+const tone = join(dir, 'tone.wav');
+let browser, page;
+before(async () => {
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', tone]);
+  browser = await chromium.launch({ channel: 'chrome' });
+  page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  await page.setContent('<style>@keyframes m{to{margin-left:900px}}p{animation:m 2s infinite}</style><p>moving</p>');
+  // The recorder's temporary folders go here, away from other tests running at the same time.
+  const own = join(dir, 'tmp'); mkdirSync(own);
+  process.env.TMPDIR = process.env.TEMP = process.env.TMP = own;
+});
+after(() => browser.close());
+
+async function record(rate) {
+  const recorder = await createRecorder(page), out = join(dir, `out-${rate}.mp4`);
+  for (let i = 0; i < 2; i++) {
+    if (i) await sleep(3000);
+    await recorder.begin();
+    await sleep(500);
+    recorder.clip(tone, Date.now());
+    await sleep(1500);
+    await recorder.end();
+  }
+  return { out, ...await recorder.save(out, rate) };
+}
+
+test('two sections become one video, without the time between them', async () => {
+  const { out, seconds, clips } = await record(1);
+  const { video, audio, seconds: real } = probe(out);
+  assert.deepEqual([video.width, video.height, video.codec_name, video.pix_fmt, audio.codec_name], [1920, 1080, 'h264', 'yuv420p', 'aac']);
+  assert.ok(Math.abs(real - 4) < 0.4, `${real} seconds`);
+  assert.ok(Math.abs(real - seconds) < 0.2);
+  const heard = sounds(out);
+  assert.equal(heard.length, 2);
+  heard.forEach(([start], i) => assert.ok(Math.abs(start - clips[i]) < 0.3, `sound at ${start}, reported ${clips[i]}`));
+  assert.deepEqual(readdirSync(tmpdir()), []);
+});
+
+test('a faster rate shortens the speech', async () => {
+  const { out } = await record(1.5);
+  for (const [start, end] of sounds(out)) assert.ok(Math.abs(end - start - 0.67) < 0.15, `${end - start} seconds`);
+});
