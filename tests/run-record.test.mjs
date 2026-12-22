@@ -11,6 +11,8 @@ import { probe, sounds } from './media.mjs';
 const runner = fileURLToPath(new URL('../skills/rundemo/scripts/run-demo.mjs', import.meta.url));
 const pages = {
   '/': '<title>One</title><h1>Orders</h1><button id="add" onclick="this.textContent=\'Added\'">Add</button><input id="name"><a id="next" href="/two">Reports</a>',
+  // Lists no voices for the first 5 seconds, like Chrome on a busy computer.
+  '/busy': '<h1>Busy</h1><script>{ const all = speechSynthesis.getVoices.bind(speechSynthesis), opened = Date.now(); speechSynthesis.getVoices = () => Date.now() - opened < 5000 ? [] : all(); }</script>',
   '/two': '<title>Two</title><h1 id="chart">Reports</h1>',
 };
 let server, site;
@@ -58,6 +60,13 @@ describe('--record', { concurrency: 3 }, () => {
     assert.equal(recorded.clips.length, 4);
     const heard = sounds(demo.video);
     for (const at of recorded.clips) assert.ok(heard.some(([start]) => Math.abs(start - at) < 0.3), `no speech at ${at}: ${JSON.stringify(heard)}`);
+  });
+
+  test('waits for the voices of a busy computer', async () => {
+    const demo = setUp({ segments: [{ url: site + 'busy', steps: [{ say: 'Hello there.' }] }] });
+    const { code, out } = await run(demo);
+    assert.equal(code, 0, out);
+    assert.ok(probe(demo.video).audio, out);
   });
 
   test('a muted plan makes a video without a sound track', async () => {

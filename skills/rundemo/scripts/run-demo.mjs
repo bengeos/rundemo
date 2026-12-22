@@ -167,17 +167,15 @@ async function saveShots() {
   log('screenshots', `${keep.length} screenshots in ${dir}`);
 }
 
-// The voice a live demo would use. Chrome lists voices only on a real page, and a moment after it opens.
+// The voice a live demo would use. Chrome lists voices only on a real page, some time after it opens.
 async function browserVoice() {
   const first = segments[startAt];
   if (first && first.url) { await page.goto(first.url); await settle(); }
   await page.evaluate(overlay);
-  for (let i = 0; i < 15; i++) {
-    const name = await page.evaluate(([l, v]) => window.DemoKit.pickedVoice(l, v), [opts.lang, opts.voice]);
-    if (name) return name;
-    await sleep(200);
-  }
-  return null;
+  // On a busy Mac the list can take over 7 seconds, and speech needs a name from it. Elsewhere the language is enough.
+  const until = Date.now() + (process.platform === 'darwin' ? 30000 : 3000);
+  while (!(await page.evaluate(() => window.DemoKit.voices().length)) && Date.now() < until) await sleep(200);
+  return page.evaluate(([l, v]) => window.DemoKit.pickedVoice(l, v), [opts.lang, opts.voice]);
 }
 
 async function settle() {
