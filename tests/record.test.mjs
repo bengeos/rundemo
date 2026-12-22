@@ -63,3 +63,12 @@ test('speech stops where its section ends', async () => {
   assert.equal(heard.length, 1);
   assert.ok(Math.abs(heard[0][1] - 1) < 0.2, `speech ended at ${heard[0][1]}`);
 });
+
+test('a section is kept when the browser is slow to send pictures', async () => {
+  const silent = { context: () => ({ newCDPSession: async () => ({ on() {}, send: async () => {} }) }), screenshot: o => page.screenshot(o) };
+  const recorder = await createRecorder(silent), out = join(dir, 'slow.mp4');
+  await recorder.begin(); recorder.clip(tone, Date.now()); await sleep(1500); await recorder.end();
+  await recorder.save(out, 1);
+  assert.ok(Math.abs(probe(out).seconds - 1.5) < 0.2);
+  assert.equal(sounds(out).length, 1);
+});

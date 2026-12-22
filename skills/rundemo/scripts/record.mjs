@@ -27,7 +27,11 @@ export async function createRecorder(page) {
   return {
     discard,
     async begin() {
-      section = { start: Date.now() / 1000, end: 0, frames: [] };
+      // Chrome can take seconds to send its first frame, so each section starts with a picture of its own.
+      const file = `f${count++}.jpg`;
+      const first = await page.screenshot({ path: join(dir, file), type: 'jpeg', quality: 90 }).catch(() => null);
+      const start = Date.now() / 1000;
+      section = { start, end: 0, frames: first ? [{ file, at: start }] : [] };
       sections.push(section);
       await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1920, maxHeight: 1080 });
     },
@@ -44,7 +48,7 @@ export async function createRecorder(page) {
         const list = [], starts = [];
         let seconds = 0, last = null;
         for (const s of sections) {
-          if (!s.frames.length) continue;
+          if (!s.frames.length) throw new Error('the browser sent no pictures');
           s.frames.forEach((f, i) => {
             const from = i ? Math.max(f.at, s.start) : s.start, to = i + 1 < s.frames.length ? Math.max(s.frames[i + 1].at, s.start) : s.end;
             list.push(`file '${f.file}'`, `duration ${Math.max(0, to - from).toFixed(6)}`);
@@ -53,7 +57,7 @@ export async function createRecorder(page) {
           for (const c of clips) if (c.at >= s.start && c.at <= s.end) starts.push({ ...c, start: seconds + c.at - s.start, left: s.end - c.at });
           seconds += s.end - s.start;
         }
-        if (!last) throw new Error('the browser sent no pictures');
+        if (!last) throw new Error('nothing was recorded');
         writeFileSync(join(dir, 'frames.txt'), list.concat(`file '${last}'`).join('\n')); // the last file is named twice, or its duration is ignored
 
         const args = ['-v', 'error', '-y', '-f', 'concat', '-i', 'frames.txt'], filters = [];
