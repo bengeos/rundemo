@@ -69,6 +69,8 @@ You get an MP4 with the narration, captions and cursor. It's recorded in the bac
 
 You need [ffmpeg](https://ffmpeg.org) once: `brew install ffmpeg` (macOS), `winget install ffmpeg` (Windows) or `sudo apt install ffmpeg` (Ubuntu, Debian). On Linux, also install `espeak-ng` for the built-in voice. For videos you'll show customers, a cloud voice (below) sounds better.
 
+To share the video, ask the agent to publish the demo to your [RunDemo](https://rundemo.io) account (needs `rundemo` 0.8.0 or later). The video plays on the demo's page and has its own link, which you can open to anyone without sharing the demo. Watch it first: it shows your app as you see it, signed in.
+
 ## Voice and languages
 
 Ask for any language ("…in French", "…in Amharic") and the narration, captions and cards are written in it.

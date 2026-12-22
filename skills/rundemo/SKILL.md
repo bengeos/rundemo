@@ -65,7 +65,7 @@ Prepare fast: the presenter is waiting. Don't ask for anything you can default, 
 For each segment:
 
 1. **Navigate** to the segment's URL if it has one. Otherwise stay on the current page. Wait for the page to settle.
-2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.7.0 loaded`. Injecting twice is harmless.
+2. **Inject**: read `scripts/demo-overlay.js` and pass its full text to the browser's run-JavaScript tool. It returns `DemoKit 1.7.1 loaded`. Injecting twice is harmless.
 3. **Unlock audio.** Browsers block speech until the page gets a real click.
    - First segment: `DemoKit.ready("App name", "subtitle")` shows a title card with a **Start demo** button and returns its `clickX`/`clickY`. Click it with the browser tool's **real click**, by element or by those viewport coordinates, not with JavaScript. Or let the presenter click it as the opening moment.
    - After any later page load: check `DemoKit.status().audio`. If it is `locked`, call `DemoKit.unlock()` and real-click the small **Enable voice** button it returns.
@@ -102,7 +102,7 @@ node scripts/run-demo.mjs plan.json --json         # the live demo
 3. Close any other demo window first. Sign-ins from the demo profile carry over.
 4. Start it as a background process. It takes about as long as the demo itself, plus time to make the video. Wait for the `recorded` event, which has the file and its length.
 5. Exit codes: 0, saved; 4, saved, but something is missing from it (an element, a failed action, or steps lost to a page change), so read the `warning` lines, fix the plan and record again; 1, the demo failed and no video was saved (an earlier one is left as it was).
-6. Before the user shares it, tell them to check it for personal or customer data.
+6. Before the user shares it, tell them to check it for personal or customer data. Offer once to share it with the demo through their RunDemo account (see "Sharing a demo").
 
 The voice is the plan's cloud voice if it has one. Otherwise it's the computer's own voice: on Linux that needs `espeak-ng` and sounds robotic. If there's no voice for the language, the video has captions only; read the `audio` lines and tell the user. Suggest a cloud voice for videos meant for customers. `manual` pace is played as `auto`. Pop-up windows and new tabs aren't recorded.
 
@@ -129,6 +129,7 @@ The `rundemo` command stores a plan in the user's RunDemo account so other peopl
 - Store or update: `rundemo push plan.json` (add `--to a@x.com,b@y.com` to share it, `--public` for a link anyone can run). The first push writes a `rundemo` field into the plan file. Pushing that file again updates the same demo, so the link people already have shows the new version. `--new` stores it as a separate demo. Sharing, unsharing and public links can also be managed on the server's web page.
 - Share it with a recorded voice (version 0.6.0 or later): `rundemo push plan.json --voice elevenlabs`, or `elevenlabs:<voice id>`. It records the narration once, on the user's ElevenLabs account, and everyone who can open the demo hears it without a key. Later pushes record only the changed lines. `--voice built-in` removes the recording. If the key is missing, the user sets it by running `rundemo voice elevenlabs` in their own terminal; never ask for the key in the chat.
 - Show screenshots (version 0.7.0 or later): `push` also stores the pictures the runner's last rehearsal saved, as the demo's cover and its Screenshots section. Rehearse in runner mode after changing the plan, so they match it. Look at the pictures before pushing: they show the signed-in app, so tell the user about any personal or customer data in them, and delete the pictures the user does not want to share. `--no-screenshots` stores none and removes stored ones.
+- Share the recorded video (version 0.8.0 or later; older versions ignore it without saying so): `push` also stores `<plan name>.mp4` from next to the plan, up to 200 MB. Ask the user to watch it first: it shows the signed-in app, so it may contain personal or customer data. It plays on the demo's page, and `push` prints a separate link to it. Whoever can open the demo can watch; for anyone else, the owner turns on **Public video link** on the demo's page. They then see the video, its title and the owner's name, but not the demo. After changing the plan, record again before pushing, or the old video stays with the new demo. `--no-video` stores none and removes a stored one.
 - Get a plan to read or edit: `rundemo pull <id or link> [file]`. It saves the plan and plays nothing.
 - See what you have: `rundemo inbox`.
 - Run a shared demo: `RUNDEMO_RUNNER=<this skill's folder>/scripts/run-demo.mjs rundemo run <id or link>`, followed by any `run-demo.mjs` options.
