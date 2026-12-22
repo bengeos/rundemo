@@ -17,7 +17,8 @@
   const VERSION = '1.6.1';
   const STOP = { stop: true }, JUMP = { jump: true };
   const cfg = { rate: 1, pitch: 1, voice: null, lang: 'en-US', pace: 'auto', accent: '#7c5cff', dim: 0.55,
-    muted: false, cursor: true, stepGap: 500, typeDelay: 45, dry: false };
+    muted: false, cursor: true, stepGap: 500, typeDelay: 45, dry: false,
+    clipsOnly: false }; // clipsOnly: a line without a clip is shown but not spoken (for a recording)
   const st = { state: 'idle', index: -1, total: 0, label: '', audio: 'locked', warnings: [], error: null, handoff: null };
   let paused = false, stopped = false, skip = false, advanceResolve = null, handoffResolve = null;
   let trackEl = null, tipOn = false;
@@ -141,11 +142,11 @@
   function hideCard() { card.classList.remove('on'); card.style.pointerEvents = 'none'; }
 
   // ---------- speech ----------
-  function pickVoice() {
+  function pickVoice(lang = cfg.lang, voice = cfg.voice, installedOnly = false) {
     if (!synth) return null;
-    const vs = synth.getVoices(); if (!vs.length) return null;
-    if (cfg.voice) { const q = String(cfg.voice).toLowerCase(); const v = vs.find(v => v.name.toLowerCase() === q) || vs.find(v => v.name.toLowerCase().includes(q)); if (v) return v; }
-    const lang = cfg.lang, base = lang.split('-')[0];
+    const vs = synth.getVoices().filter(v => !installedOnly || v.localService); if (!vs.length) return null;
+    if (voice) { const q = String(voice).toLowerCase(); const v = vs.find(v => v.name.toLowerCase() === q) || vs.find(v => v.name.toLowerCase().includes(q)); if (v) return v; }
+    const base = lang.split('-')[0];
     return vs.find(v => v.lang === lang && /natural|neural|online|google|premium|enhanced/i.test(v.name)) ||
       vs.find(v => v.lang === lang) || vs.find(v => (v.lang || '').startsWith(base)) || null;
   }
@@ -154,7 +155,7 @@
     return new Promise(res => {
       let done = false, to = null;
       const fin = () => { if (!done) { done = true; clearTimeout(to); res(); } };
-      if (cfg.muted || !synth || st.audio === 'blocked') { wait(est(t)).then(fin); return; }
+      if (cfg.muted || cfg.clipsOnly || !synth || st.audio === 'blocked') { wait(est(t)).then(fin); return; }
       to = setTimeout(fin, est(t) * 1.7 + 2500); // safety net: Chrome sometimes never fires onend
       const u = new SpeechSynthesisUtterance(t); const v = pickVoice();
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = cfg.lang;
@@ -176,7 +177,7 @@
         if (paused !== a.paused && !a.ended) paused ? a.pause() : a.play().catch(() => {});
       }, 100);
       a.onended = () => fin(true); a.onerror = () => fin(false);
-      a.play().then(() => { st.audio = 'speaking'; }, () => fin(false));
+      a.play().then(() => { st.audio = 'speaking'; if (window.__demokitClip) window.__demokitClip(st.index, Date.now()); }, () => fin(false));
     });
   }
   async function say(text, audio) {
@@ -360,6 +361,7 @@
     status() { return JSON.parse(JSON.stringify(st)); },
     next, back, replay, pause, resume, stop, mute, config,
     voices() { return synth ? synth.getVoices().map(v => `${v.name} (${v.lang})`) : []; },
+    pickedVoice(lang, voice) { const v = pickVoice(lang, voice, true); return v ? v.name : null; }, // the installed voice a demo would use
     say(text) { say(text); return 'speaking'; },
     focus(target, text) { const el = find(target); if (!el) return 'not found'; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => focusOn(el, text), 400); return 'ok'; },
     caption(text) { caption(text); return 'ok'; },
